@@ -4,7 +4,7 @@
  */
 
 import { sessionClose, sessionCreate, sessionSync } from '../../client/sdk.gen.ts'
-import { defaultOptions, path } from './defaultOptions.ts'
+import { clientOptions } from './clientOptions.ts'
 
 /**
  * Create a new session for the current user
@@ -12,10 +12,7 @@ import { defaultOptions, path } from './defaultOptions.ts'
  * @param collectiveId - ID of the collective
  */
 export function createSession(collectiveId: number) {
-	return sessionCreate({
-		...defaultOptions,
-		path: { ...path, collectiveId },
-	})
+	return sessionCreate(clientOptions({ path: { collectiveId } }))
 }
 
 /**
@@ -25,11 +22,10 @@ export function createSession(collectiveId: number) {
  * @param token - Session token
  */
 export function updateSession(collectiveId: number, token: string) {
-	return sessionSync({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return sessionSync(clientOptions({
+		path: { collectiveId },
 		body: { token },
-	})
+	}))
 }
 
 /**
@@ -39,9 +35,8 @@ export function updateSession(collectiveId: number, token: string) {
  * @param token - Session token
  */
 export function closeSession(collectiveId: number, token: string) {
-	return sessionClose({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return sessionClose(clientOptions({
+		path: { collectiveId },
 		query: { token },
-	})
+	}))
 }

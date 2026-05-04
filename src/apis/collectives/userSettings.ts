@@ -10,7 +10,7 @@ import {
 	collectiveUserSettingsSetShowMembers,
 	collectiveUserSettingsSetShowRecentPages,
 } from '../../client/sdk.gen.js'
-import { defaultOptions, path } from './defaultOptions.js'
+import { clientOptions } from './clientOptions.js'
 
 /**
  * Set the page order for the current user
@@ -19,11 +19,10 @@ import { defaultOptions, path } from './defaultOptions.js'
  * @param pageOrder the desired page order for the current user
  */
 export function setCollectiveUserSettingPageOrder(collectiveId: number, pageOrder: number) {
-	return collectiveUserSettingsSetPageOrder({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return collectiveUserSettingsSetPageOrder(clientOptions({
+		path: { collectiveId },
 		body: { pageOrder },
-	})
+	}))
 }
 
 /**
@@ -33,11 +32,10 @@ export function setCollectiveUserSettingPageOrder(collectiveId: number, pageOrde
  * @param showMembers the desired value
  */
 export function setCollectiveUserSettingShowMembers(collectiveId: number, showMembers: boolean) {
-	return collectiveUserSettingsSetShowMembers({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return collectiveUserSettingsSetShowMembers(clientOptions({
+		path: { collectiveId },
 		body: { showMembers },
-	})
+	}))
 }
 
 /**
@@ -47,11 +45,10 @@ export function setCollectiveUserSettingShowMembers(collectiveId: number, showMe
  * @param showRecentPages the desired value
  */
 export function setCollectiveUserSettingShowRecentPages(collectiveId: number, showRecentPages: boolean) {
-	return collectiveUserSettingsSetShowRecentPages({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return collectiveUserSettingsSetShowRecentPages(clientOptions({
+		path: { collectiveId },
 		body: { showRecentPages },
-	})
+	}))
 }
 
 /**
@@ -61,11 +58,10 @@ export function setCollectiveUserSettingShowRecentPages(collectiveId: number, sh
  * @param favoritePages the desired value
  */
 export function setCollectiveUserSettingFavoritePages(collectiveId: number, favoritePages: string) {
-	return collectiveUserSettingsSetFavoritePages({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return collectiveUserSettingsSetFavoritePages(clientOptions({
+		path: { collectiveId },
 		body: { favoritePages },
-	})
+	}))
 }
 
 /**
@@ -75,9 +71,8 @@ export function setCollectiveUserSettingFavoritePages(collectiveId: number, favo
  * @param notify the desired value
  */
 export function setCollectiveUserSettingNotify(collectiveId: number, notify: number) {
-	return collectiveUserSettingsSetNotify({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return collectiveUserSettingsSetNotify(clientOptions({
+		path: { collectiveId },
 		body: { notify },
-	})
+	}))
 }

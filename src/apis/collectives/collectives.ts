@@ -19,13 +19,13 @@ import {
 	trashIndex,
 	trashRestore,
 } from '../../client/index.ts'
-import { defaultOptions, path } from './defaultOptions.ts'
+import { clientOptions } from './clientOptions.ts'
 
 /**
  * Get all active (i.e. not trashed) collectives for the current user
  */
 export function getCollectives() {
-	return collectiveIndex(defaultOptions)
+	return collectiveIndex(clientOptions())
 }
 
 /**
@@ -34,17 +34,16 @@ export function getCollectives() {
  * @param token authentication token from the share
  */
 export function getSharedCollective(token: string) {
-	return publicCollectiveGet({
-		...defaultOptions,
-		path: { ...path, token },
-	})
+	return publicCollectiveGet(clientOptions({
+		path: { token },
+	}))
 }
 
 /**
  * Get all trashed collectives for the current user
  */
 export function getTrashCollectives() {
-	return trashIndex(defaultOptions)
+	return trashIndex(clientOptions())
 }
 
 /**
@@ -53,10 +52,9 @@ export function getTrashCollectives() {
  * @param collective - properties for the new collective
  */
 export function newCollective(collective: CollectiveCreateData['body']) {
-	return collectiveCreate({
-		...defaultOptions,
+	return collectiveCreate(clientOptions({
 		body: collective,
-	})
+	}))
 }
 
 /**
@@ -65,10 +63,9 @@ export function newCollective(collective: CollectiveCreateData['body']) {
  * @param collectiveId - Id of the collective to trash.
  */
 export function trashCollective(collectiveId: number) {
-	return collectiveTrash({
-		...defaultOptions,
-		path: { ...path, id: collectiveId },
-	})
+	return collectiveTrash(clientOptions({
+		path: { id: collectiveId },
+	}))
 }
 
 /**
@@ -78,11 +75,10 @@ export function trashCollective(collectiveId: number) {
  * @param removeCircle - also remove the circle if true
  */
 export function deleteCollective(collectiveId: number, removeCircle: boolean) {
-	return trashDelete({
-		...defaultOptions,
-		path: { ...path, id: collectiveId },
+	return trashDelete(clientOptions({
+		path: { id: collectiveId },
 		query: { circle: removeCircle },
-	})
+	}))
 }
 
 /**
@@ -91,10 +87,9 @@ export function deleteCollective(collectiveId: number, removeCircle: boolean) {
  * @param collectiveId Id of the colletive to be restored
  */
 export function restoreCollective(collectiveId: number) {
-	return trashRestore({
-		...defaultOptions,
-		path: { ...path, id: collectiveId },
-	})
+	return trashRestore(clientOptions({
+		path: { id: collectiveId },
+	}))
 }
 
 /**
@@ -103,11 +98,10 @@ export function restoreCollective(collectiveId: number) {
  * @param collective Properties for the collective
  */
 export function updateCollective(collective: CollectiveUpdateData['body'] & { id: number }) {
-	return collectiveUpdate({
-		...defaultOptions,
-		path: { ...path, id: collective.id },
+	return collectiveUpdate(clientOptions({
+		path: { id: collective.id },
 		body: collective,
-	})
+	}))
 }
 
 /**
@@ -117,11 +111,10 @@ export function updateCollective(collective: CollectiveUpdateData['body'] & { id
  * @param level - required level for editing
  */
 export function updateCollectiveEditPermissions(collectiveId: number, level: number) {
-	return collectiveEditLevel({
-		...defaultOptions,
-		path: { ...path, id: collectiveId },
+	return collectiveEditLevel(clientOptions({
+		path: { id: collectiveId },
 		body: { level },
-	})
+	}))
 }
 
 /**
@@ -131,11 +124,10 @@ export function updateCollectiveEditPermissions(collectiveId: number, level: num
  * @param level - required level for sharing
  */
 export function updateCollectiveSharePermissions(collectiveId: number, level: number) {
-	return collectiveShareLevel({
-		...defaultOptions,
-		path: { ...path, id: collectiveId },
+	return collectiveShareLevel(clientOptions({
+		path: { id: collectiveId },
 		body: { level },
-	})
+	}))
 }
 
 /**
@@ -147,9 +139,8 @@ export function updateCollectiveSharePermissions(collectiveId: number, level: nu
  * Possible modes: pageModes.MODE_PREVIEW or pageModes.MODE_EDIT
  */
 export function updateCollectivePageMode(collectiveId: number, mode: number) {
-	return collectivePageMode({
-		...defaultOptions,
-		path: { ...path, id: collectiveId },
+	return collectivePageMode(clientOptions({
+		path: { id: collectiveId },
 		body: { mode },
-	})
+	}))
 }

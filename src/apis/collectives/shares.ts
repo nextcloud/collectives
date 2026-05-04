@@ -17,7 +17,7 @@ import {
 	shareUpdateCollectiveShare,
 	shareUpdatePageShare,
 } from '../../client/sdk.gen.ts'
-import { defaultOptions, path } from './defaultOptions.ts'
+import { clientOptions } from './clientOptions.ts'
 
 /**
  * Get shares of a collective and its pages
@@ -25,10 +25,7 @@ import { defaultOptions, path } from './defaultOptions.ts'
  * @param collectiveId Id of the collective
  */
 export function getShares(collectiveId: number) {
-	return shareGetCollectiveShares({
-		...defaultOptions,
-		path: { ...path, collectiveId },
-	})
+	return shareGetCollectiveShares(clientOptions({ path: { collectiveId } }))
 }
 
 /**
@@ -38,11 +35,10 @@ export function getShares(collectiveId: number) {
  * @param password Optional password for the share
  */
 export function createCollectiveShare(collectiveId: number, password?: string) {
-	return shareCreateCollectiveShare({
-		...defaultOptions,
-		path: { ...path, collectiveId },
+	return shareCreateCollectiveShare(clientOptions({
+		path: { collectiveId },
 		body: { password },
-	})
+	}))
 }
 
 /**
@@ -53,11 +49,10 @@ export function createCollectiveShare(collectiveId: number, password?: string) {
  * @param password Optional password for the share
  */
 export function createPageShare(collectiveId: number, pageId: number, password: string) {
-	return shareCreatePageShare({
-		...defaultOptions,
-		path: { ...path, collectiveId, pageId },
+	return shareCreatePageShare(clientOptions({
+		path: { collectiveId, pageId },
 		body: { password },
-	})
+	}))
 }
 
 /**
@@ -66,16 +61,15 @@ export function createPageShare(collectiveId: number, pageId: number, password: 
  * @param share Share to update
  */
 export function updateShare(share: ShareUpdatePageShareData['body'] & ShareUpdatePageShareData['path']) {
-	const options = {
-		...defaultOptions,
-		path: { ...path, ...share },
+	const options = clientOptions({
+		path: share,
 		body: {
 			editable: share.editable,
 			password: share.password ?? undefined,
 			expirationDate: share.expirationDate ?? undefined,
 			label: share.label ?? undefined,
 		},
-	}
+	})
 	return share.pageId
 		? shareUpdatePageShare(options)
 		: shareUpdateCollectiveShare(options)
@@ -87,10 +81,7 @@ export function updateShare(share: ShareUpdatePageShareData['body'] & ShareUpdat
  * @param share Share to update
  */
 export function deleteShare(share: ShareDeletePageShareData['path']) {
-	const options = {
-		...defaultOptions,
-		path: { ...path, ...share },
-	}
+	const options = clientOptions({ path: share })
 	return share.pageId
 		? shareDeletePageShare(options)
 		: shareDeleteCollectiveShare(options)

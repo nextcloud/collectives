@@ -4,7 +4,7 @@
  */
 
 import { settingsGetUserSetting, settingsSetUserSetting } from '../../client/sdk.gen.ts'
-import { defaultOptions, path } from './defaultOptions.ts'
+import { clientOptions } from './clientOptions.ts'
 
 const key = 'user_folder'
 
@@ -12,10 +12,7 @@ const key = 'user_folder'
  * Get collectives folder setting for the current user
  */
 export function getCollectivesFolder() {
-	settingsGetUserSetting({
-		...defaultOptions,
-		path: { ...path, key },
-	})
+	settingsGetUserSetting(clientOptions({ path: { key } }))
 }
 
 /**
@@ -24,8 +21,5 @@ export function getCollectivesFolder() {
  * @param value Name of the collective folder to use
  */
 export function setCollectivesFolder(value: string) {
-	settingsSetUserSetting({
-		...defaultOptions,
-		body: { key, value },
-	})
+	settingsSetUserSetting(clientOptions({ body: { key, value } }))
 }

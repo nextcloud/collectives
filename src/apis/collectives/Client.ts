@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { defaultOptions, path } from './defaultOptions.js'
+import { clientOptions } from './clientOptions.js'
 
 export type ShareContext = { isPublic: true, shareTokenParam: string }
 export type CollectiveContext = { isPublic: false, collectiveId: number }
@@ -53,10 +53,9 @@ export class Client<Identifier> {
 		body?: B,
 	) {
 		pathOptions ??= {} as P
-		return {
-			...defaultOptions,
-			path: { ...path, ...this.#identifier, ...pathOptions },
+		return clientOptions({
+			path: { ...this.#identifier, ...pathOptions },
 			...(body ? { body } : {} as { body: B }),
-		}
+		})
 	}
 }
