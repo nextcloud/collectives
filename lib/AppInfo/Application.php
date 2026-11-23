@@ -40,6 +40,7 @@ use OCA\Collectives\Search\PageProvider;
 use OCA\Collectives\Service\CollectiveHelper;
 use OCA\Collectives\SetupChecks\CirclesAppIsEnableCheck;
 use OCA\Collectives\Team\CollectiveTeamResourceProvider;
+use OCA\Collectives\Team\CollectiveTeamResourceProvider35;
 use OCA\Collectives\Trash\PageTrashBackend;
 use OCA\Collectives\Trash\PageTrashManager;
 use OCA\Collectives\Versions\VersionsBackend;
@@ -60,7 +61,9 @@ use OCP\Files\IMimeTypeLoader;
 use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use OCP\SetupCheck\ISetupCheck;
 use OCP\Share\Events\ShareDeletedEvent;
+use OCP\Teams\ITeamOwnedResourceProvider;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\String\Slugger\AsciiSlugger;
@@ -147,8 +150,17 @@ class Application extends App implements IBootstrap {
 			$context->registerDashboardWidget(RecentPagesWidget::class);
 		}
 
-		$context->registerTeamResourceProvider(CollectiveTeamResourceProvider::class);
-		$context->registerSetupCheck(CirclesAppIsEnableCheck::class);
+		if (method_exists($context, 'registerTeamResourceProvider')) {
+			$provider = interface_exists(ITeamOwnedResourceProvider::class)
+				? CollectiveTeamResourceProvider::class
+				: CollectiveTeamResourceProvider35::class;
+			$context->registerTeamResourceProvider($provider);
+		}
+
+		if (interface_exists(ISetupCheck::class) && method_exists($context, 'registerSetupCheck')) {
+			/** @psalm-suppress MissingDependency */
+			$context->registerSetupCheck(CirclesAppIsEnableCheck::class);
+		}
 
 		$context->registerService(SluggerInterface::class, fn () => new AsciiSlugger(), false);
 	}
