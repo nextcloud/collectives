@@ -49,11 +49,13 @@ namespace OCA\Collectives;
  *     canDelete: bool,
  * }
  *
+ * // Keep the theme literal below in sync with StaticSite::ALLOWED_THEMES and src/util/staticSiteTheme.js
  * @psalm-type CollectivesStaticSite = array{
  *     id: int,
  *     collectiveId: int,
  *     title: string,
  *     slug: string,
+ *     theme: 'wiki'|'topnav',
  *     selectedPageIds: list<int>,
  *     publishedUrl: ?string,
  *     status: string,
