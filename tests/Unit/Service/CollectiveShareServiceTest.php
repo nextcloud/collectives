@@ -577,7 +577,7 @@ class CollectiveShareServiceTest extends TestCase {
 		$this->prepareGetShares();
 		$this->collectiveShareMapper->expects(self::once())
 			->method('findByCollectiveId')
-			->with($this->collectiveId)
+			->with($this->collectiveId, null)
 			->willReturn([
 				$this->collectiveShare($this->userId, 'token1'),
 				$this->collectiveShare('alice', 'token2'),
@@ -601,7 +601,7 @@ class CollectiveShareServiceTest extends TestCase {
 			->method('findByCollectiveId');
 		$this->collectiveShareMapper->expects(self::once())
 			->method('findByCollectiveIdAndUser')
-			->with($this->collectiveId, $this->userId)
+			->with($this->collectiveId, $this->userId, null)
 			->willReturn([$this->collectiveShare($this->userId, 'token1')]);
 
 		$shares = $this->service->getSharesByCollective($this->userId, $this->collective);
@@ -609,6 +609,27 @@ class CollectiveShareServiceTest extends TestCase {
 		// Users without share permission can't update their old shares, but delete them
 		self::assertFalse($shares[0]->getCanUpdate());
 		self::assertTrue($shares[0]->getCanDelete());
+	}
+
+	public function testGetSharesByCollectiveFiltersByPage(): void {
+		$this->prepareGetShares();
+		$this->collectiveShareMapper->expects(self::once())
+			->method('findByCollectiveId')
+			->with($this->collectiveId, 42)
+			->willReturn([$this->collectiveShare('alice', 'token2')]);
+
+		self::assertCount(1, $this->service->getSharesByCollective($this->userId, $this->collective, 42));
+	}
+
+	public function testGetSharesByCollectiveWithoutSharePermissionFiltersByPage(): void {
+		$this->collective->updatePermissionLevel(Member::LEVEL_ADMIN, Constants::PERMISSION_SHARE);
+		$this->prepareGetShares();
+		$this->collectiveShareMapper->expects(self::once())
+			->method('findByCollectiveIdAndUser')
+			->with($this->collectiveId, $this->userId, 0)
+			->willReturn([$this->collectiveShare($this->userId, 'token1')]);
+
+		self::assertCount(1, $this->service->getSharesByCollective($this->userId, $this->collective, 0));
 	}
 
 	public function testGetSharesByCollectiveEditableWithoutCollectiveLookup(): void {

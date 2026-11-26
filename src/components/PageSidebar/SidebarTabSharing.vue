@@ -60,7 +60,7 @@
 					:text="editRestrictedNoteText" />
 
 				<!-- loading -->
-				<NcEmptyContent v-if="loading('shares')">
+				<NcEmptyContent v-if="loading(`shares-${sharesPageId}`) && !sharesLoaded(sharesPageId)">
 					<template #icon>
 						<NcLoadingIcon />
 					</template>
@@ -104,6 +104,7 @@ import { useCollectivesStore } from '../../stores/collectives.js'
 import { usePagesStore } from '../../stores/pages.js'
 import { useRootStore } from '../../stores/root.js'
 import { useSharesStore } from '../../stores/shares.js'
+import displayError from '../../util/displayError.js'
 import { sharesCanBeEditable } from '../../util/sharePermissions.ts'
 
 export default {
@@ -132,15 +133,24 @@ export default {
 	},
 
 	computed: {
-		...mapState(useRootStore, ['loading']),
-		...mapState(useSharesStore, ['sharesByPageId']),
+		...mapState(useRootStore, ['activeSidebarTab', 'loading']),
+		...mapState(useSharesStore, ['sharesByPageId', 'sharesLoaded']),
 		...mapState(usePagesStore, ['isLandingPage']),
 		...mapState(useCollectivesStore, ['currentCollective']),
 
+		sharesPageId() {
+			return this.isLandingPage ? 0 : this.pageId
+		},
+
+		// Shares are only needed in the sharing tab, so load them when it's active and online
+		loadSharesKey() {
+			return this.activeSidebarTab === 'sharing' && this.networkOnline && this.currentCollective
+				? `${this.currentCollective.id}-${this.sharesPageId}`
+				: null
+		},
+
 		shares() {
-			return this.isLandingPage
-				? this.sharesByPageId(0)
-				: this.sharesByPageId(this.pageId)
+			return this.sharesByPageId(this.sharesPageId)
 		},
 
 		ownShares() {
@@ -182,10 +192,31 @@ export default {
 		},
 	},
 
+	watch: {
+		loadSharesKey: {
+			handler(key) {
+				if (key) {
+					this.loadShares()
+				}
+			},
+
+			immediate: true,
+		},
+	},
+
 	methods: {
 		t,
 
 		...mapActions(useCollectivesStore, ['setMembersCollectiveId']),
+		...mapActions(useSharesStore, ['getShares']),
+
+		async loadShares() {
+			try {
+				await this.getShares(this.sharesPageId)
+			} catch (e) {
+				displayError('Could not fetch shares')(e)
+			}
+		},
 
 		isOwnShare(share) {
 			return share.owner === getCurrentUser()?.uid

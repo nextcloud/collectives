@@ -3,17 +3,18 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Locator, PlaywrightWorkerArgs } from '@playwright/test'
+import type { Locator, PlaywrightWorkerArgs, Request } from '@playwright/test'
 
 import { runOcc } from '@nextcloud/e2e-test-server/docker'
 import { expect, mergeTests } from '@playwright/test'
 import { test as collectiveShareTest } from '../support/fixtures/collective-share.ts'
 import { test as createCollectiveTest } from '../support/fixtures/create-collectives.ts'
+import { test as pageListTest } from '../support/fixtures/pageList.ts'
 import { test as pageSidebarTest } from '../support/fixtures/pageSidebar.ts'
 import { getToast } from '../support/helpers/toasts.ts'
-import { ocsHeaders } from '../support/helpers/urls.ts'
+import { apiUrl, ocsHeaders } from '../support/helpers/urls.ts'
 
-const test = mergeTests(createCollectiveTest, pageSidebarTest, collectiveShareTest)
+const test = mergeTests(createCollectiveTest, pageSidebarTest, collectiveShareTest, pageListTest)
 
 /**
  * Set core app config through the web server, which clears its app config cache
@@ -64,6 +65,39 @@ test.describe('Page share', () => {
 		await expect(sharePage.locator('#header .header-title')).toContainText(collective.data.name)
 		await expect(sharePageList.pageListItems.filter({ visible: true })).toHaveCount(0)
 		await expect(sharePageList.el).toBeHidden()
+	})
+
+	test('Load shares of the current page only', async ({ user, page, collective, pageSidebar, pageList }) => {
+		const first = await collective.createPage({ title: 'First', content: 'Some content', user, page })
+		const second = await collective.createPage({ title: 'Second', content: 'Some content', user, page })
+		await first.createShare({ page })
+		await second.createShare({ page })
+		await second.createShare({ page })
+
+		// The API filters by page
+		const response = await page.request.get(apiUrl('v1.0', 'collectives', collective.data.id, 'shares'), {
+			headers: ocsHeaders,
+			params: { pageId: second.data.id },
+			failOnStatusCode: true,
+		})
+		const pageIds = (await response.json()).ocs.data.map((s: { pageId: number }) => s.pageId)
+		expect(pageIds).toEqual([second.data.id, second.data.id])
+
+		const isSharesRequest = (pageId: number) => (request: Request) => request.method() === 'GET'
+			&& new URL(request.url()).pathname.endsWith(`/collectives/${collective.data.id}/shares`)
+			&& new URL(request.url()).searchParams.get('pageId') === String(pageId)
+
+		let sharesRequest = page.waitForRequest(isSharesRequest(first.data.id))
+		await first.open()
+		const sharingTab = await pageSidebar.openSidebarTab('Sharing')
+		await sharesRequest
+		await expect(sharingTab.locator('.sharing-entry__copy')).toHaveCount(1)
+
+		// Navigating with the sharing tab open loads the shares of the new page
+		sharesRequest = page.waitForRequest(isSharesRequest(second.data.id))
+		await pageList.openPage('Second')
+		await sharesRequest
+		await expect(sharingTab.locator('.sharing-entry__copy')).toHaveCount(2)
 	})
 
 	test('Show navigation in share of page with subpages', async ({ user, page, collective, sharePage, sharePageList, shareEditor }) => {

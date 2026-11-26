@@ -2285,6 +2285,17 @@
                         }
                     },
                     {
+                        "name": "pageId",
+                        "in": "query",
+                        "description": "Only return shares of this page, 0 for the collective itself",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64",
+                            "nullable": true,
+                            "default": null
+                        }
+                    },
+                    {
                         "name": "OCS-APIRequest",
                         "in": "header",
                         "description": "Required to be true for the API request to pass",
