@@ -14,6 +14,8 @@ const STORE_PREFIX = 'collectives/pinia/shares/'
 export const useSharesStore = defineStore('shares', {
 	state: () => ({
 		allShares: useLocalStorage(STORE_PREFIX + 'allShares', {}),
+		// IDs of pages per collective whose shares got loaded, 0 for the collective itself
+		loadedPageIds: useLocalStorage(STORE_PREFIX + 'loadedPageIds', {}),
 	}),
 
 	getters: {
@@ -29,21 +31,35 @@ export const useSharesStore = defineStore('shares', {
 		sharesByPageId: (state) => {
 			return (pageId) => state.shares.filter((s) => s.pageId === pageId)
 		},
+
+		sharesLoaded: (state) => {
+			return (pageId) => state.loadedPageIds[state.collectiveId]?.includes(pageId) ?? false
+		},
 	},
 
 	actions: {
 		/**
-		 * Get shares of a collective and its pages
+		 * Get shares of a page
+		 *
+		 * @param {number} pageId ID of the page, 0 for the collective itself
 		 */
-		async getShares() {
+		async getShares(pageId) {
 			const rootStore = useRootStore()
-			rootStore.load('shares')
+			rootStore.load(`shares-${pageId}`)
 			// Remember this.collectiveId from before the await to avoid a race condition.
 			// Another collective may have been opened in the meantime.
 			const collectiveId = this.collectiveId
-			const response = await api.getShares(collectiveId)
-			this.allShares[collectiveId] = response.data.ocs.data
-			rootStore.done('shares')
+			try {
+				const response = await api.getShares(collectiveId, pageId)
+				const otherPagesShares = (this.allShares[collectiveId] ?? []).filter((s) => s.pageId !== pageId)
+				this.allShares[collectiveId] = [...otherPagesShares, ...response.data.ocs.data]
+				const loadedPageIds = this.loadedPageIds[collectiveId] ?? []
+				if (!loadedPageIds.includes(pageId)) {
+					this.loadedPageIds[collectiveId] = [...loadedPageIds, pageId]
+				}
+			} finally {
+				rootStore.done(`shares-${pageId}`)
+			}
 		},
 
 		_addOrUpdateShareState(share) {

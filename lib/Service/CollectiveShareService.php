@@ -166,12 +166,13 @@ class CollectiveShareService {
 	 * Users with share permission get the shares of all members, others only their own.
 	 * Tokens are only returned to users that can delete the share: the owner and collective admins.
 	 *
+	 * @param int|null $pageId Only shares of this page, 0 for the collective itself
 	 * @return list<CollectiveShare>
 	 */
-	public function getSharesByCollective(string $userId, Collective $collective): array {
+	public function getSharesByCollective(string $userId, Collective $collective, ?int $pageId = null): array {
 		$collectiveShares = $collective->canShare()
-			? $this->collectiveShareMapper->findByCollectiveId($collective->getId())
-			: $this->collectiveShareMapper->findByCollectiveIdAndUser($collective->getId(), $userId);
+			? $this->collectiveShareMapper->findByCollectiveId($collective->getId(), $pageId)
+			: $this->collectiveShareMapper->findByCollectiveIdAndUser($collective->getId(), $userId, $pageId);
 
 		$shares = [];
 		foreach ($collectiveShares as $collectiveShare) {

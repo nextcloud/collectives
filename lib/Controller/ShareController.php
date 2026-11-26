@@ -52,6 +52,7 @@ class ShareController extends OCSController {
 	 * Tokens are only returned to users that can delete the share: the owner and collective admins.
 	 *
 	 * @param int $collectiveId ID of the collective
+	 * @param int|null $pageId Only return shares of this page, 0 for the collective itself
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<CollectivesCollectiveShare>, array{}>
 	 * @throws OCSForbiddenException Not permitted
@@ -60,11 +61,11 @@ class ShareController extends OCSController {
 	 * 200: Shares returned
 	 */
 	#[NoAdminRequired]
-	public function getCollectiveShares(int $collectiveId): DataResponse {
-		$share = $this->handleErrorResponse(function () use ($collectiveId): array {
+	public function getCollectiveShares(int $collectiveId, ?int $pageId = null): DataResponse {
+		$share = $this->handleErrorResponse(function () use ($collectiveId, $pageId): array {
 			$uid = $this->getUid();
 			$collective = $this->collectiveService->getCollective($collectiveId, $uid);
-			return $this->shareService->getSharesByCollective($uid, $collective);
+			return $this->shareService->getSharesByCollective($uid, $collective, $pageId);
 		}, $this->logger);
 		return new DataResponse($share);
 	}

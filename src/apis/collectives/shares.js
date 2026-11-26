@@ -45,9 +45,10 @@ function shareUrl({ collectiveId, pageId, token }) {
  * Get shares of a collective and its pages
  *
  * @param {number} collectiveId Id of the collective
+ * @param {number} [pageId] Only get shares of this page, 0 for the collective itself
  */
-export function getShares(collectiveId) {
-	return axios.get(collectiveSharesApiUrl(collectiveId))
+export function getShares(collectiveId, pageId) {
+	return axios.get(collectiveSharesApiUrl(collectiveId), { params: { pageId } })
 }
 
 /**
