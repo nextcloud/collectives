@@ -56,7 +56,6 @@ export default {
 
 	emits: [
 		'failed',
-		'loading',
 		'ready',
 	],
 
