@@ -18,20 +18,6 @@ export interface PageTreeNode<T> {
 }
 
 /**
- * Find the root page of a collective
- *
- * In page shares, the shared page is the root and comes first. It keeps its original parent.
- *
- * @param pages All pages of the collective
- * @param isPageShare Whether the pages belong to a page share
- */
-export function findRootPage<T extends TreePage>(pages: T[], isPageShare: boolean): T | undefined {
-	return isPageShare
-		? pages[0]
-		: pages.find((p) => p.parentId === 0)
-}
-
-/**
  * Build the page tree below `rootParentId`, with subpages sorted by `compare`
  *
  * Groups the pages by parent once, so it scales with large collectives.

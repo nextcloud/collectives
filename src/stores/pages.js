@@ -10,7 +10,7 @@ import { useLocalStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import * as api from '../apis/collectives/index.js'
 import { INDEX_PAGE, PAGE_SUFFIX, pageModes, TEMPLATE_PATH } from '../constants.js'
-import { buildPageTree, findRootPage } from '../util/pageTree.ts'
+import { buildPageTree, flattenPageTree } from '../util/pageTree.ts'
 import * as sortOrders from '../util/sortOrders.js'
 import { removeFrom, updateOrAddTo } from './collectionHelpers.js'
 import { useCollectivesStore } from './collectives.js'
@@ -125,7 +125,10 @@ export const usePagesStore = defineStore('pages', {
 
 		rootPage(state) {
 			const collectivesStore = useCollectivesStore()
-			return findRootPage(state.pages, collectivesStore.currentCollectiveIsPageShare)
+			// In page shares, the shared page is the root and comes first. It keeps its original parent.
+			return collectivesStore.currentCollectiveIsPageShare
+				? state.pages[0]
+				: state.pages.find((p) => p.parentId === 0)
 		},
 
 		isSinglePageShare(state) {
@@ -316,38 +319,13 @@ export const usePagesStore = defineStore('pages', {
 			}
 		},
 
-		visibleSubpagesForCollective(state) {
-			return (collective, parentId) => {
-				return state.sortedSubpagesForCollective(collective, parentId)
-			}
-		},
-
 		visibleSubpages: (state) => (parentId) => {
 			return state.sortedSubpages(parentId)
 		},
 
-		/**
-		 * Page tree of a collective below `parentId`
-		 *
-		 * @param {object} state Store state
-		 * @return {(collective: import('../types.ts').Collective, parentId?: number) => import('../util/pageTree.ts').PageTreeNode<import('../types.ts').PageInfo>[]}
-		 */
-		pageTreeForCollective(state) {
-			return (collective, parentId = 0) => {
-				return buildPageTree(state.pagesForCollective(collective), parentId, state.sortOrder)
-			}
-		},
-
 		pagesTreeWalkForCollective(state) {
 			return (collective, parentId = 0) => {
-				const pages = []
-				for (const page of state.visibleSubpagesForCollective(collective, parentId)) {
-					pages.push(page)
-					for (const subpage of state.pagesTreeWalkForCollective(collective, page.id)) {
-						pages.push(subpage)
-					}
-				}
-				return pages
+				return flattenPageTree(buildPageTree(state.pagesForCollective(collective), parentId, state.sortOrder))
 			}
 		},
 
