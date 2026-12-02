@@ -20,7 +20,7 @@
 				{{ t('collectives', 'Export or print') }}
 			</NcButton>
 			<span v-if="!loadingPages" class="print-actions__count">
-				{{ t('collectives', '{selected} of {total} pages selected', { selected: selectedPages.length, total: allPages.length }) }}
+				{{ n('collectives', '{selected} of %n page selected', '{selected} of %n pages selected', allPages.length, { selected: selectedPages.length }) }}
 			</span>
 		</div>
 		<template #list>
@@ -202,6 +202,7 @@ export default defineComponent({
 	},
 
 	methods: {
+		n,
 		t,
 
 		...mapActions(usePagesStore, ['getPages']),
