@@ -6,7 +6,7 @@
 import type { IndexedPage } from '../../util/pageTree.ts'
 
 import { describe, expect, it } from 'vitest'
-import { buildPageTree, findRootPage, flattenPageTree, subtreePageIds } from '../../util/pageTree.ts'
+import { buildPageTree, flattenPageTree, subtreePageIds } from '../../util/pageTree.ts'
 
 interface TestPage {
 	id: number
@@ -28,20 +28,6 @@ const pages: TestPage[] = [
 	{ id: 4, parentId: 2 },
 	{ id: 5, parentId: 1 },
 ]
-
-describe('findRootPage', () => {
-	it('finds the page without parent', () => {
-		expect(findRootPage([pages[1], pages[0]], false)).toBe(pages[0])
-	})
-
-	it('uses the first page in page shares', () => {
-		expect(findRootPage([pages[1], pages[3]], true)).toBe(pages[1])
-	})
-
-	it('returns undefined without pages', () => {
-		expect(findRootPage([], false)).toBeUndefined()
-	})
-})
 
 describe('buildPageTree', () => {
 	it('builds the nested tree sorted by subpage order', () => {

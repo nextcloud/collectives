@@ -104,7 +104,7 @@ import SkeletonLoading from './SkeletonLoading.vue'
 import { useCollectivesStore } from '../stores/collectives.js'
 import { usePagesStore } from '../stores/pages.js'
 import displayError from '../util/displayError.js'
-import { flattenPageTree, subtreePageIds } from '../util/pageTree.ts'
+import { buildPageTree, flattenPageTree, subtreePageIds } from '../util/pageTree.ts'
 import { filterPrintPages, printPagesQuery, updateRenderedPages } from '../util/printPages.ts'
 
 export default defineComponent({
@@ -143,10 +143,14 @@ export default defineComponent({
 
 	computed: {
 		...mapState(useCollectivesStore, ['currentCollective']),
-		...mapState(usePagesStore, ['pageTreeForCollective', 'rootPage']),
+		...mapState(usePagesStore, ['pagesForCollective', 'rootPage', 'sortOrder']),
 
 		pageTree(): PageTreeNode<PageInfo>[] {
-			return this.pageTreeForCollective(this.currentCollective, this.rootPage?.parentId ?? 0)
+			return buildPageTree<PageInfo>(
+				this.pagesForCollective(this.currentCollective),
+				this.rootPage?.parentId ?? 0,
+				this.sortOrder,
+			)
 		},
 
 		allPages(): IndexedPage<PageInfo>[] {
