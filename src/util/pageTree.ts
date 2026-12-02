@@ -43,7 +43,13 @@ export function buildPageTree<T extends TreePage>(
 	}
 
 	const build = (parentId: number): PageTreeNode<T>[] => {
-		const customOrder = new Map((pagesById.get(parentId)?.subpageOrder ?? []).map((id, i) => [id, i]))
+		const customOrder = new Map<number, number>()
+		for (const [i, id] of (pagesById.get(parentId)?.subpageOrder ?? []).entries()) {
+			// Like `indexOf()`, use the first position of pages listed twice
+			if (!customOrder.has(id)) {
+				customOrder.set(id, i)
+			}
+		}
 		return (pagesByParentId.get(parentId) ?? [])
 			.map((p) => ({ ...p, index: customOrder.get(p.id) ?? -1 }))
 			.sort(compare)
