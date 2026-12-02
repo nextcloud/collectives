@@ -41,6 +41,12 @@ describe('buildPageTree', () => {
 		expect(root!.children.map((n) => n.page.index)).toEqual([0, 1, -1])
 	})
 
+	it('uses the first position of pages listed twice in the subpage order', () => {
+		const duplicates = pages.map((p) => (p.id === 1 ? { ...p, subpageOrder: [3, 2, 3] } : p))
+		const [root] = buildPageTree(duplicates, 0, byIndexThenId)
+		expect(root!.children.map((n) => [n.page.id, n.page.index])).toEqual([[3, 0], [2, 1], [5, -1]])
+	})
+
 	it('starts at the given parent', () => {
 		const tree = buildPageTree(pages, 1, byIndexThenId)
 		expect(tree.map((n) => n.page.id)).toEqual([3, 2, 5])
