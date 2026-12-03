@@ -23,7 +23,7 @@
 						<PageIcon v-else :size="64" />
 					</div>
 					<span class="template-item-title">
-						{{ template.title }}
+						{{ displayTitle(template) }}
 					</span>
 				</a>
 			</li>
@@ -108,6 +108,11 @@ export default {
 			} finally {
 				this.onClose()
 			}
+		},
+
+		displayTitle(template) {
+			const re = /\{\{\s*date\s*\}\}/gi
+			return template.title.replaceAll(re, '').trim()
 		},
 	},
 }
