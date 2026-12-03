@@ -39,7 +39,7 @@ class MarkdownHelper {
 
 		return $out;
 	}
-	
+
 	private static function getDocumentWalker(string $content): NodeWalker {
 		$environment = new Environment();
 		$environment->addExtension(new CommonMarkCoreExtension());
