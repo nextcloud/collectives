@@ -113,7 +113,7 @@ export default {
 		displayTitle(template) {
 			const re = /\{\{\s*date\s*\}\}/gi
 			return template.title.replaceAll(re, '').trim()
-		}
+		},
 	},
 }
 </script>
