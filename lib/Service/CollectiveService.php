@@ -206,7 +206,7 @@ class CollectiveService extends CollectiveServiceBase {
 
 		$circleId = $teamId ?? $circle->getSingleId();
 		if ($this->collectiveMapper->findByCircleId($circleId, true) !== null) {
-			// There's already a collective with that name.
+			// There's already a collective for this team.
 			throw new UnprocessableEntityException('Collective already exists.');
 		}
 

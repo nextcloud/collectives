@@ -80,7 +80,7 @@ class CollectiveTeamResourceProvider implements ITeamResourceProvider {
 			$this,
 			(string)$collective->getId(),
 			$collective->getName(),
-			$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . rawurlencode($collective->getName()),
+			$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . rawurlencode($collective->getUrlPath()),
 			'',
 			'',
 			$collective->getEmoji(),

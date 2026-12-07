@@ -62,8 +62,19 @@ class CollectiveTeamResourceProviderTest extends TestCase {
 		self::assertSame($this->provider, $resources[0]->getProvider());
 		self::assertSame('42', $resources[0]->getId());
 		self::assertSame('Team & friends', $resources[0]->getLabel());
-		self::assertSame('https://nextcloud.example.com/apps/collectives/Team%20%26%20friends', $resources[0]->getUrl());
+		self::assertSame('https://nextcloud.example.com/apps/collectives/team-friends-42', $resources[0]->getUrl());
 		self::assertSame('📚', $resources[0]->getIconEmoji());
+	}
+
+	public function testSharedWithFallsBackToNameWithoutSlug(): void {
+		$collective = $this->collective();
+		$collective->setSlug(null);
+		$this->mapper->method('findByCircleId')->willReturn($collective);
+		$this->service->method('getCollective')->willReturn($collective);
+
+		$resources = $this->provider->getSharedWith('team-id');
+
+		self::assertSame('https://nextcloud.example.com/apps/collectives/Team%20%26%20friends', $resources[0]->getUrl());
 	}
 
 	public function testSharedWithIsEmptyWithoutAccess(): void {
