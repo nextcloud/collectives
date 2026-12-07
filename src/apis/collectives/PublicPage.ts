@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { PublicPageCreateData, PublicPageMoveOrCopyData } from '../../client/types.gen.js'
+import type { Options } from '../../client/sdk.gen.ts'
+import type { PublicPageCreateData, PublicPageIndexData, PublicPageMoveOrCopyData } from '../../client/types.gen.ts'
 
 import { publicPageAddTag, publicPageContentSearch, publicPageCreate, publicPageDeleteAttachment, publicPageGet, publicPageGetAttachments, publicPageIndex, publicPageMoveOrCopy, publicPageRemoveTag, publicPageRenameAttachment, publicPageRestoreAttachment, publicPageSetEmoji, publicPageSetFullWidth, publicPageSetSubpageOrder, publicPageTouch, publicPageTrash, publicPageTrashDelete, publicPageTrashIndex, publicPageTrashRestore, publicPageUploadAttachment } from '../../client/sdk.gen.js'
 import { Client } from './Client.js'
@@ -12,11 +13,16 @@ type Identifier = { token: string }
 
 export default class PublicPage extends Client<Identifier> {
 	/**
-	 * Get all pages in the PublicPage context - i.e. public share.
+	 * Get all pages in the given context (collective or public share)
 	 *
+	 * @param options - optional axios request config
+	 * @param options.signal - abort signal to cancel the request
 	 */
-	getPages() {
-		return publicPageIndex(this.options())
+	getPages(options: { signal?: AbortSignal }) {
+		return publicPageIndex({
+			...this.options(),
+			...options,
+		})
 	}
 
 	/**

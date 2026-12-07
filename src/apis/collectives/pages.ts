@@ -18,9 +18,10 @@ const pageClient = clientForContextFactory({ forCollective: Page, forShare: Publ
  * Get all pages in the given context (collective or public share)
  *
  * @param context - either the current collective or a share context
- * @param config - optional axios request config, e.g. an abort `signal`
+ * @param config - optional axios request config
+ * @param config.signal - abort signal to cancel the request
  */
-export function getPages(context: Context, config: client.Options<PageIndexData>) {
+export function getPages(context: Context, config: { signal: AbortSignal }) {
 	return pageClient(context).getPages(config)
 }
 

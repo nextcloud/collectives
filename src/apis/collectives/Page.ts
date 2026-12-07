@@ -15,9 +15,14 @@ export default class Page extends Client<Identifier> {
 	/**
 	 * Get all pages in the given context (collective or public share)
 	 *
+	 * @param options - optional axios request config
+	 * @param options.signal - abort signal to cancel the request
 	 */
-	getPages() {
-		return pageIndex(this.options())
+	getPages(options: { signal?: AbortSignal }) {
+		return pageIndex({
+			...this.options(),
+			...options,
+		})
 	}
 
 	/**
