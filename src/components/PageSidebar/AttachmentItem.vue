@@ -129,6 +129,7 @@ import { useCollectivesStore } from '../../stores/collectives.js'
 import { usePagesStore } from '../../stores/pages.js'
 import { useRootStore } from '../../stores/root.js'
 import { attachmentDavUrl } from '../../util/attachmentDavUrl.ts'
+import { attachmentDragHtml } from '../../util/attachmentDragHtml.ts'
 import { encodeAttachmentFilename } from '../../util/attachmentFilename.ts'
 import { fileNode, legacyCanView, legacyViewer } from '../../util/viewer.ts'
 
@@ -282,7 +283,7 @@ export default {
 			}
 
 			const url = this.davUrl
-			const html = `<img src="${this.attachment.src}" alt="${this.attachment.name}">`
+			const html = attachmentDragHtml(this.attachment)
 
 			event.dataTransfer.effectAllowed = 'link'
 			event.dataTransfer.setData('text/plain', url)
