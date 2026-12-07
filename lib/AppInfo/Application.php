@@ -37,8 +37,8 @@ use OCA\Collectives\Search\PageContentProvider;
 use OCA\Collectives\Search\PageProvider;
 use OCA\Collectives\Service\CollectiveHelper;
 use OCA\Collectives\SetupChecks\CirclesAppIsEnableCheck;
+use OCA\Collectives\Team\CollectiveTeamOwnedResourceProvider;
 use OCA\Collectives\Team\CollectiveTeamResourceProvider;
-use OCA\Collectives\Team\CollectiveTeamResourceProvider35;
 use OCA\Collectives\Trash\PageTrashBackend;
 use OCA\Collectives\Trash\PageTrashManager;
 use OCA\Collectives\Versions\VersionsBackend;
@@ -149,8 +149,8 @@ class Application extends App implements IBootstrap {
 
 		if (method_exists($context, 'registerTeamResourceProvider')) {
 			$provider = interface_exists(ITeamOwnedResourceProvider::class)
-				? CollectiveTeamResourceProvider::class
-				: CollectiveTeamResourceProvider35::class;
+				? CollectiveTeamOwnedResourceProvider::class
+				: CollectiveTeamResourceProvider::class;
 			$context->registerTeamResourceProvider($provider);
 		}
 
