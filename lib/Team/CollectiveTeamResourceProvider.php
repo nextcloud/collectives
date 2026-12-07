@@ -13,26 +13,18 @@ use OCA\Collectives\AppInfo\Application;
 use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Service\CollectiveService;
-use OCA\Collectives\Service\GuestHelper;
 use OCA\Collectives\Service\NotFoundException;
 use OCA\Collectives\Service\NotPermittedException;
-use OCA\Collectives\Service\UnprocessableEntityException;
 use OCP\IURLGenerator;
-use OCP\IUserManager;
-use OCP\L10N\IFactory;
-use OCP\Teams\ITeamOwnedResourceProvider;
 use OCP\Teams\ITeamResourceProvider;
-use OCP\Teams\TeamFolder;
 use OCP\Teams\TeamResource;
 
-class CollectiveTeamResourceProvider implements ITeamResourceProvider, ITeamOwnedResourceProvider {
+class CollectiveTeamResourceProvider implements ITeamResourceProvider {
 	public function __construct(
-		private readonly CollectiveMapper $collectiveMapper,
-		private readonly CollectiveService $collectiveService,
-		private readonly IURLGenerator $urlGenerator,
-		private readonly ?string $userId,
-		private readonly IUserManager $userManager,
-		private readonly IFactory $l10nFactory,
+		protected readonly CollectiveMapper $collectiveMapper,
+		protected readonly CollectiveService $collectiveService,
+		protected readonly IURLGenerator $urlGenerator,
+		protected readonly ?string $userId,
 	) {
 
 	}
@@ -69,56 +61,6 @@ class CollectiveTeamResourceProvider implements ITeamResourceProvider, ITeamOwne
 		return $collective ? [$this->toTeamResource($collective)] : [];
 	}
 
-	/** @return list<TeamResource> */
-	public function getOwnedByTeam(string $teamId, string $userId, bool $isAdmin, ?TeamFolder $folder): array {
-		$collective = $this->collectiveMapper->findByCircleId($teamId);
-		if ($collective === null) {
-			return [];
-		}
-		$collective = $this->collectiveService->getCollective($collective->getId(), $userId);
-		return [$this->toTeamResource($collective)];
-	}
-
-	public function toTeamResource(Collective $collective): TeamResource {
-		return new TeamResource(
-			$this,
-			(string)$collective->getId(),
-			$collective->getName(),
-			$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . rawurlencode($collective->getName()),
-			'',
-			'',
-			$collective->getEmoji(),
-		);
-	}
-
-	public function canCreateResource(string $teamId, string $userId, bool $isAdmin, ?TeamFolder $folder): bool {
-		return $isAdmin
-			&& !GuestHelper::isGuest($userId)
-			&& $this->collectiveMapper->findByCircleId($teamId, true) === null;
-	}
-
-	public function createResource(string $teamId, string $teamName, string $userId, bool $isAdmin, ?TeamFolder $folder): string {
-		if (!$this->canCreateResource($teamId, $userId, $isAdmin, $folder)) {
-			throw new NotPermittedException('Cannot add a collective to this team');
-		}
-		$user = $this->userManager->get($userId);
-		if ($user === null) {
-			throw new NotPermittedException('User not found');
-		}
-		try {
-			[$collective] = $this->collectiveService->createCollective(
-				$userId,
-				$this->l10nFactory->getUserLanguage($user),
-				$teamName,
-				null,
-				$teamId,
-			);
-		} catch (UnprocessableEntityException $e) {
-			throw new \InvalidArgumentException($e->getMessage(), 0, $e);
-		}
-		return (string)$collective->getId();
-	}
-
 	public function isSharedWithTeam(string $teamId, string $resourceId): bool {
 		$teamIds = $this->getTeamsForResource($resourceId);
 		return in_array($teamId, $teamIds, true);
@@ -131,5 +73,17 @@ class CollectiveTeamResourceProvider implements ITeamResourceProvider, ITeamOwne
 			return [];
 		}
 		return [$collective->getCircleId()];
+	}
+
+	protected function toTeamResource(Collective $collective): TeamResource {
+		return new TeamResource(
+			$this,
+			(string)$collective->getId(),
+			$collective->getName(),
+			$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . rawurlencode($collective->getName()),
+			'',
+			'',
+			$collective->getEmoji(),
+		);
 	}
 }
