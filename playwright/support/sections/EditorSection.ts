@@ -171,6 +171,6 @@ export class EditorSection {
 		const limitSelector = limit
 			? `:nth-child(-n+${limit})`
 			: ''
-		return this.page.getByRole('tooltip').locator('.suggestion-list__item' + limitSelector)
+		return this.page.locator('.suggestion-list .suggestion-list__item' + limitSelector)
 	}
 }
