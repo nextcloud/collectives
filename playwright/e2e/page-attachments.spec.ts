@@ -47,8 +47,8 @@ test.describe('Page attachments', () => {
 		await expect(pageSidebar.getAttachmentList('embedded')).toContainText('test.png')
 		await expect(pageSidebar.getAttachmentList('not-embedded')).toHaveCount(0)
 
-		await editor.getContent().locator('[data-component="image-view"] .image__view').hover()
-		await editor.getContent().getByRole('button', { name: 'Delete this image' }).click()
+		await editor.getContent().press('Control+a')
+		await editor.getContent().press('Delete')
 		await expect(editor.getContent().locator('[data-component="image-view"]')).toHaveCount(0)
 
 		await expect(pageSidebar.getAttachmentList('not-embedded')).toContainText('test.png')
