@@ -127,9 +127,97 @@ class PageTrashBackend implements ITrashBackend {
 			throw new NotFoundException();
 		}
 
+		$location = $this->restoreNode($collectiveId, $node, $item->getOriginalLocation(), $item->getName(), $item->getDeletedTime());
+
+		// Also restore attachments folder if it exists
+		if (null !== $attachmentsFolderItem = $this->findAttachmentFolderItem($user, $collectiveId, $item)) {
+			$this->restoreItem($attachmentsFolderItem);
+		}
+
+		Util::emitHook(
+			'\OCA\Files_Trashbin\Trashbin',
+			'post_restore',
+			[
+				'filePath' => '/' . $item->getCollectiveMountPoint() . '/' . $location,
+				'trashPath' => $item->getPath(),
+			],
+		);
+	}
+
+	/**
+	 * Restore a trash item without user context, e.g. from occ
+	 *
+	 * @param int $fileId File ID of the trash item (folder ID for trashed folders)
+	 * @param string|null $location Target location relative to the collective folder, defaults to original location
+	 * @return string Location relative to the collective folder the item was restored to
+	 * @throws NotFoundException
+	 * @throws InvalidPathException
+	 * @throws NotPermittedException
+	 */
+	public function restoreItemWithoutUser(int $collectiveId, int $fileId, ?string $location = null): string {
+		$row = $this->trashManager->getTrashItemByFileId($fileId);
+		if ($row === null || (int)$row['collective_id'] !== $collectiveId) {
+			throw new NotFoundException('Trash item ' . $fileId . ' not found in collective ' . $collectiveId);
+		}
+
+		$name = (string)$row['name'];
+		$deletedTime = (int)$row['deleted_time'];
+		$node = $this->getTrashFolder($collectiveId)->get(self::getTrashFilename($name, $deletedTime));
+		$restoredLocation = $this->restoreNode($collectiveId, $node, $location ?? (string)$row['original_location'], $name, $deletedTime);
+
+		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $name, $fileId, $deletedTime);
+		if ($attachmentsNode !== null && null !== $attachmentsRow = $this->trashManager->getTrashItemByFileId($attachmentsNode->getId())) {
+			$parent = dirname($restoredLocation);
+			$attachmentsName = (string)$attachmentsRow['name'];
+			$this->restoreNode(
+				$collectiveId,
+				$attachmentsNode,
+				($parent === '.' ? '' : $parent . '/') . $attachmentsName,
+				$attachmentsName,
+				(int)$attachmentsRow['deleted_time'],
+			);
+		}
+
+		return $restoredLocation;
+	}
+
+	/**
+	 * File ID of the trash item that contains a page, without user context
+	 *
+	 * For index pages, this is the ID of the trashed folder. Returns null if the page is not
+	 * in trash or only contained in a trashed parent folder.
+	 *
+	 * @throws NotPermittedException
+	 */
+	public function getTrashItemFileIdForPage(int $collectiveId, int $pageId): ?int {
+		$trashNode = $this->findTrashNode($pageId);
+		if ($trashNode === null || $trashNode['collectiveId'] !== $collectiveId) {
+			return null;
+		}
+
+		$node = $trashNode['node'];
+		try {
+			if ($node instanceof File && NodeHelper::isIndexPage($node)) {
+				// The extra `get()` is required to resolve the lazy folder from getParent()
+				$node = $node->getParent()->get('');
+			}
+			$fileId = $node->getId();
+		} catch (NotFoundException|InvalidPathException) {
+			return null;
+		}
+
+		return $this->trashManager->getTrashItemByFileId($fileId) !== null ? $fileId : null;
+	}
+
+	/**
+	 * @return string Location relative to the collective folder the node was restored to
+	 * @throws NotFoundException
+	 * @throws InvalidPathException
+	 * @throws NotPermittedException
+	 */
+	private function restoreNode(int $collectiveId, Node $node, string $originalLocation, string $name, int $deletedTime): string {
 		$trashStorage = $node->getStorage();
 		$targetFolder = $this->collectiveFolderManager->getFolder($collectiveId);
-		$originalLocation = $item->getOriginalLocation();
 		$parent = dirname($originalLocation);
 		if ($parent === '.') {
 			$parent = '';
@@ -163,26 +251,14 @@ class PageTrashBackend implements ITrashBackend {
 		$targetLocation = $targetFolder->getInternalPath() . '/' . $originalLocation;
 		$targetFolder->getStorage()->moveFromStorage($trashStorage, $node->getInternalPath(), $targetLocation);
 		$targetFolder->getStorage()->getUpdater()->renameFromStorage($trashStorage, $node->getInternalPath(), $targetLocation);
-		$this->trashManager->removeItem($collectiveId, $item->getName(), $item->getDeletedTime());
+		$this->trashManager->removeItem($collectiveId, $name, $deletedTime);
 
 		// Restore page in collective page database
 		if ($restorePageId) {
 			$this->pageMapper->restoreByFileId($restorePageId);
 		}
 
-		// Also restore attachments folder if it exists
-		if (null !== $attachmentsFolderItem = $this->findAttachmentFolderItem($user, $collectiveId, $item)) {
-			$this->restoreItem($attachmentsFolderItem);
-		}
-
-		Util::emitHook(
-			'\OCA\Files_Trashbin\Trashbin',
-			'post_restore',
-			[
-				'filePath' => '/' . $item->getCollectiveMountPoint() . '/' . $originalLocation,
-				'trashPath' => $item->getPath(),
-			],
-		);
+		return $originalLocation;
 	}
 
 	/**
@@ -254,23 +330,28 @@ class PageTrashBackend implements ITrashBackend {
 	 * @throws NotPermittedException
 	 */
 	private function findAttachmentFolderItem(IUser $user, int $collectiveId, CollectivePageTrashItem $item): ?TrashItem {
+		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $item->getName(), $item->getId(), $item->getDeletedTime());
+		if ($attachmentsNode === null) {
+			return null;
+		}
+		return $this->getTrashItemByCollectiveAndId($user, $collectiveId, $attachmentsNode->getId());
+	}
+
+	/**
+	 * @throws NotPermittedException
+	 */
+	private function findAttachmentFolderNode(int $collectiveId, string $name, int $fileId, int $deletedTime): ?Node {
 		$attachmentsPrefix = '.attachments.';
-		if (str_starts_with($item->getName(), $attachmentsPrefix)) {
+		if (str_starts_with($name, $attachmentsPrefix)) {
 			// Passed item is already an attachment folder
 			return null;
 		}
 
 		$trashFolder = $this->getTrashFolder($collectiveId);
-		$deletedTime = $item->getDeletedTime();
 		// Search for attachments folder with deleted time up to two seconds after item deleted time
 		for ($t = $deletedTime; $t < $deletedTime + 2; $t++) {
 			try {
-				$name = self::getTrashFilename($attachmentsPrefix . $item->getId(), $t);
-				$attachmentsNode = $trashFolder->get($name);
-				if (null !== $attachmentsItem = $this->getTrashItemByCollectiveAndId($user, $collectiveId, $attachmentsNode->getId())) {
-					return $attachmentsItem;
-				}
-				break;
+				return $trashFolder->get(self::getTrashFilename($attachmentsPrefix . $fileId, $t));
 			} catch (NotFoundException|InvalidPathException) {
 			}
 		}
@@ -502,6 +583,18 @@ class PageTrashBackend implements ITrashBackend {
 	}
 
 	public function getTrashNodeById(IUser $user, int $fileId): ?Node {
+		$trashNode = $this->findTrashNode($fileId);
+		if ($trashNode !== null && $this->userHasAccessToFolder($user, $trashNode['collectiveId'])) {
+			return $trashNode['node'];
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return array{collectiveId: int, node: Node}|null
+	 */
+	private function findTrashNode(int $fileId): ?array {
 		try {
 			/** @var Folder $trashFolder */
 			$trashFolder = $this->getAppFolder()->get('trash');
@@ -515,11 +608,12 @@ class PageTrashBackend implements ITrashBackend {
 			if (!$relativePath) {
 				return null;
 			}
-			[, $collectiveId, $nameAndTime] = explode('/', $relativePath);
+			[, $collectiveId] = explode('/', $relativePath);
 
-			if ($this->userHasAccessToFolder($user, (int)$collectiveId)) {
-				return $trashFolder->get($relativePath);
-			}
+			return [
+				'collectiveId' => (int)$collectiveId,
+				'node' => $trashFolder->get($relativePath),
+			];
 		} catch (NotFoundException) {
 		}
 
