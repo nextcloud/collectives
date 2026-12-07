@@ -13,14 +13,13 @@ use OCA\Collectives\AppInfo\Application;
 use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Service\CollectiveService;
+use OCA\Collectives\Service\GuestHelper;
 use OCA\Collectives\Service\NotFoundException;
 use OCA\Collectives\Service\NotPermittedException;
 use OCA\Collectives\Service\UnprocessableEntityException;
-use OCA\Guests\GuestManager;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use OCP\L10N\IFactory;
-use OCP\Server;
 use OCP\Teams\ITeamResourceProvider;
 use OCP\Teams\TeamFolder;
 use OCP\Teams\TeamResource;
@@ -93,7 +92,7 @@ class CollectiveTeamResourceProvider35 implements ITeamResourceProvider {
 
 	public function canCreateResource(string $teamId, string $userId, bool $isAdmin, ?TeamFolder $folder): bool {
 		return $isAdmin
-			&& !(class_exists(GuestManager::class) && Server::get(GuestManager::class)->isGuest($userId))
+			&& !GuestHelper::isGuest($userId)
 			&& $this->collectiveMapper->findByCircleId($teamId, true) === null;
 	}
 
