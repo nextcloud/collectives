@@ -185,7 +185,7 @@ class CircleHelper {
 			}
 			$this->startSession($userId);
 			/** @psalm-suppress PossiblyNullReference - we check if circlesManager is null */
-			$circle = $this->circlesManager->createCircle($name, null, false, false);
+			$circle = $this->circlesManager->createCircle($name, null, false, false, false);
 		} catch (CircleNotFoundException $e) {
 			throw new NotFoundException($e->getMessage(), 0, $e);
 		} catch (RequestBuilderException|

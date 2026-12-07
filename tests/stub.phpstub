@@ -722,7 +722,7 @@ namespace OCA\Circles {
 		public function startSession(?FederatedUser $federatedUser = null): void {}
 		public function startSuperSession(): void {}
 		public function stopSession(): void {}
-		public function createCircle(string $name, ?FederatedUser $owner = null, bool $personal = false, bool $local = false): Circle {}
+		public function createCircle(string $name, ?FederatedUser $owner = null, bool $personal = false, bool $local = false, bool $createTeamFolder = true): Circle {}
 		public function destroyCircle(string $singleId): void {}
 		public function getCircle(string $singleId, ?CircleProbe $probe = null): Circle {}
 		public function flagAsAppManaged(string $circleId, bool $enabled = true): void {}
