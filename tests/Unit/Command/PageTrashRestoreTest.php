@@ -87,7 +87,7 @@ class PageTrashRestoreTest extends TestCase {
 	}
 
 	/**
-	 * Run the command for the trash item with file ID 1 in collective 1
+	 * Run the command for the trash item with file ID 1 in collective 1, named `Wiki`
 	 *
 	 * @param list<array> $rows trash table rows of the collective
 	 * @param array<int, string> $restoredAs locations restoreItemWithoutUser() returns by file ID, defaults to the passed location
@@ -116,6 +116,8 @@ class PageTrashRestoreTest extends TestCase {
 		$collective->setId(1);
 		$collectiveMapper = $this->createMock(CollectiveMapper::class);
 		$collectiveMapper->method('findByIdAndUser')->willReturnCallback(static fn (int $id): ?Collective => $id === 1 ? $collective : null);
+		$collectiveMapper->method('getAll')->willReturn([$collective]);
+		$collectiveMapper->method('idToName')->with(1)->willReturn('Wiki');
 		$collectiveFolder = $this->createMock(Folder::class);
 		$collectiveFolder->method('nodeExists')->willReturnCallback(fn (string $path): bool => isset($this->existing[$path]));
 		$collectiveFolderManager = $this->createMock(CollectiveFolderManager::class);
@@ -124,12 +126,26 @@ class PageTrashRestoreTest extends TestCase {
 		$trashManager->method('listTrashForCollectives')->with([1])->willReturn($rows);
 
 		$tester = new CommandTester(new PageTrashRestore($appManager, $container, $collectiveMapper, $collectiveFolderManager, $trashManager));
-		$tester->execute($options + ['collective_id' => '1', 'page_id' => '1']);
+		$tester->execute($options + ['collective' => '1', 'page_id' => '1']);
 		return $tester;
 	}
 
 	private static function row(int $fileId, string $location, int $deletedTime = 1000): array {
-		return ['file_id' => $fileId, 'original_location' => $location, 'name' => basename($location), 'deleted_time' => $deletedTime];
+		return ['file_id' => $fileId, 'original_location' => $location, 'name' => basename($location), 'deleted_time' => $deletedTime, 'deleted_by' => 'alice'];
+	}
+
+	public function testFindsCollectiveByName(): void {
+		$tester = $this->runCommand([self::row(1, 'A.md')], ['collective' => 'Wiki']);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertSame([[1, 'A.md']], $this->restoreCalls);
+	}
+
+	public function testListsTrashWithoutPageId(): void {
+		$tester = $this->runCommand([self::row(7, 'A'), self::row(8, '.attachments.5')], ['page_id' => null]);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertSame([], $this->restoreCalls);
+		self::assertMatchesRegularExpression('/\\| 7 +\\| [0-9-]+ [0-9:]+ [+-][0-9]{2}:[0-9]{2} \\| alice +\\| A +\\|/', $tester->getDisplay());
+		self::assertStringNotContainsString('.attachments.5', $tester->getDisplay());
 	}
 
 	public function testRestoresParentsFirstIntoRenamedParents(): void {
