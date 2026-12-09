@@ -19,7 +19,7 @@ use OCP\Files\File;
 use OCP\Files\InvalidPathException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
-use OCP\Server;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -31,13 +31,14 @@ class PageTrashRestore extends Command {
 
 	public function __construct(
 		IAppManager $appManager,
+		ContainerInterface $container,
 		private readonly CollectiveMapper $collectiveMapper,
 		private readonly CollectiveFolderManager $collectiveFolderManager,
 		private readonly PageTrashManager $trashManager,
 	) {
 		parent::__construct();
 		if ($appManager->isEnabledForUser('files_trashbin')) {
-			$this->trashBackend = Server::get(PageTrashBackend::class);
+			$this->trashBackend = $container->get(PageTrashBackend::class);
 		}
 	}
 
@@ -108,14 +109,31 @@ class PageTrashRestore extends Command {
 		usort($toRestore, static fn (array $a, array $b): int
 			=> substr_count((string)$a['original_location'], '/') <=> substr_count((string)$b['original_location'], '/'));
 
+		$collectiveFolder = $this->collectiveFolderManager->getFolder($collectiveId);
+		/** @var array<array-key, string> $restoredLocations original location => location the page was restored to */
 		$restoredLocations = [];
 		$failed = 0;
 		foreach ($toRestore as $row) {
+			$fileId = (int)$row['file_id'];
 			$originalLocation = (string)$row['original_location'];
 			$location = self::mapLocation($originalLocation, $restoredLocations);
+			$note = '';
+
+			// Without its parent folder, a page lands in the collective root. This is fine for
+			// the requested page, as when restoring it in the web interface, but not for pages below it.
+			$parentLocation = dirname($location);
+			if ($parentLocation !== '.' && !$collectiveFolder->nodeExists($parentLocation)) {
+				if ($fileId !== $trashFileId) {
+					$output->writeln('<comment>Skipped ' . $originalLocation . ': its parent folder ' . $parentLocation . ' is missing in the collective. Restore it first.</comment>');
+					continue;
+				}
+				$location = basename($location);
+				$note = ' (parent folder ' . $parentLocation . ' is missing)';
+			}
+
 			try {
-				$restoredLocations[$originalLocation] = $this->trashBackend->restoreItemWithoutUser($collectiveId, (int)$row['file_id'], $location);
-				$output->writeln('Restored ' . $originalLocation . ' to ' . $restoredLocations[$originalLocation]);
+				$restoredLocations[$originalLocation] = $this->trashBackend->restoreItemWithoutUser($collectiveId, $fileId, $location);
+				$output->writeln('Restored ' . $originalLocation . ' to ' . $restoredLocations[$originalLocation] . $note);
 			} catch (NotFoundException|NotPermittedException|InvalidPathException $e) {
 				$failed++;
 				$output->writeln('<error>Failed to restore ' . $originalLocation . ': ' . $e->getMessage() . '</error>');
