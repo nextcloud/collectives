@@ -11,6 +11,7 @@ namespace OCA\Collectives\Command;
 
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Fs\NodeHelper;
+use OCA\Collectives\Model\PageInfo;
 use OCA\Collectives\Mount\CollectiveFolderManager;
 use OCA\Collectives\Trash\PageTrashBackend;
 use OCA\Collectives\Trash\PageTrashManager;
@@ -30,6 +31,8 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 class PageTrashRestore extends Command {
+	private const INDEX_FILE = PageInfo::INDEX_PAGE_TITLE . PageInfo::SUFFIX;
+
 	private ?PageTrashBackend $trashBackend = null;
 
 	public function __construct(
@@ -87,8 +90,12 @@ class PageTrashRestore extends Command {
 
 		$rows = $this->trashManager->listTrashForCollectives([$collectiveId]);
 		$rowsByFileId = [];
+		$readmeTrashIds = [];
 		foreach ($rows as $row) {
 			$rowsByFileId[(int)$row['file_id']] = $row;
+			if (basename((string)$row['original_location']) === self::INDEX_FILE) {
+				$readmeTrashIds[(string)$row['original_location']][] = (int)$row['file_id'];
+			}
 		}
 
 		$toRestore = [];
@@ -130,6 +137,7 @@ class PageTrashRestore extends Command {
 		usort($toRestore, static fn (array $a, array $b): int
 			=> substr_count((string)$a['original_location'], '/') <=> substr_count((string)$b['original_location'], '/'));
 
+		$restoringLocations = array_flip(array_column($toRestore, 'original_location'));
 		$collectiveFolder = $this->collectiveFolderManager->getFolder($collectiveId);
 		/** @var array<array-key, string> $restoredLocations original location => location the page was restored to */
 		$restoredLocations = [];
@@ -159,6 +167,9 @@ class PageTrashRestore extends Command {
 				if (!$trashNode->getStorage()->file_exists($trashNode->getInternalPath())) {
 					throw new NotFoundException('it is missing on disk. Take it from the file backup.');
 				}
+				// No warning about a missing `Readme.md` if it gets restored separately in this run
+				$readmeLocation = $originalLocation . '/' . self::INDEX_FILE;
+				$warning = self::trashWarning($trashNode, isset($restoringLocations[$readmeLocation]) ? null : ($readmeTrashIds[$readmeLocation] ?? []));
 
 				if ($dryRun) {
 					$restoredLocations[$originalLocation] = $location;
@@ -171,6 +182,10 @@ class PageTrashRestore extends Command {
 			} catch (NotFoundException|NotPermittedException|InvalidPathException|LockedException $e) {
 				$failed++;
 				$output->writeln('<error>Failed to restore ' . $originalLocation . ': ' . $e->getMessage() . '</error>');
+				continue;
+			}
+			if ($warning !== null) {
+				$output->writeln('<comment>  Warning: ' . $warning . '</comment>');
 			}
 		}
 
@@ -217,6 +232,44 @@ class PageTrashRestore extends Command {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Warning for a trashed page that can't be restored completely, null if there is none
+	 *
+	 * Checks that the page file (for folders their `Readme.md`) exists and is on disk as in the
+	 * file cache. When two pages with the same name were deleted in the same second, the second
+	 * one could overwrite the trash file of the first one (a historical bug fixed in #3006).
+	 *
+	 * @param list<int>|null $readmeTrashIds IDs of trash entries for the `Readme.md` of a folder, null if it gets restored as well
+	 */
+	public static function trashWarning(Node $trashNode, ?array $readmeTrashIds): ?string {
+		$file = $trashNode;
+		if ($trashNode instanceof Folder) {
+			try {
+				$file = $trashNode->get(self::INDEX_FILE);
+			} catch (NotFoundException) {
+				return match (true) {
+					$readmeTrashIds === null => null,
+					$readmeTrashIds !== [] => 'its Readme.md is in the trash separately. Restore it afterwards by its ID: ' . implode(', ', $readmeTrashIds),
+					default => 'it has no Readme.md, so Collectives will create an empty one. Take its Readme.md from the file backup.',
+				};
+			}
+		}
+		if (!$file instanceof File) {
+			return null;
+		}
+
+		$storage = $file->getStorage();
+		$internalPath = $file->getInternalPath();
+		$size = $storage->filesize($internalPath);
+		if ($size === false) {
+			return 'its page file is missing on disk, so the page can\'t be opened. Copy it from the file backup to the same path, then run occ files:scan-app-data collectives.';
+		}
+		if ($size !== $file->getSize() || $storage->filemtime($internalPath) !== $file->getMTime()) {
+			return 'its page file does not match the database. It may hold the content of another page that was deleted in the same second. Compare it with the file backup.';
+		}
+		return null;
 	}
 
 	/**
