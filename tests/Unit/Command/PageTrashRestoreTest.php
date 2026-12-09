@@ -18,6 +18,8 @@ use OCA\Collectives\Trash\PageTrashManager;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
+use OCP\Files\Node;
+use OCP\Files\NotFoundException;
 use OCP\Files\Storage\IStorage;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -51,13 +53,37 @@ class PageTrashRestoreTest extends TestCase {
 		self::assertSame(1700000000, PageTrashRestore::parseTime('2023-11-14 22:13:20 +00:00'));
 	}
 
-	private function createTrashFile(): File {
+	private function createTrashFile(int|false $diskSize = 10, int $size = 10): File {
 		$storage = $this->createMock(IStorage::class);
 		$storage->method('file_exists')->willReturn(true);
+		$storage->method('filesize')->willReturn($diskSize);
+		$storage->method('filemtime')->willReturn(100);
 		$file = $this->createMock(File::class);
 		$file->method('getStorage')->willReturn($storage);
 		$file->method('getInternalPath')->willReturn('trash/1/Page.md.d1');
+		$file->method('getSize')->willReturn($size);
+		$file->method('getMTime')->willReturn(100);
 		return $file;
+	}
+
+	public static function trashWarningProvider(): array {
+		return [
+			'matches' => [10, 10, null],
+			'missing on disk' => [false, 10, 'missing on disk'],
+			'does not match' => [12, 10, 'does not match'],
+		];
+	}
+
+	/**
+	 * @dataProvider trashWarningProvider
+	 */
+	public function testTrashWarning(int|false $diskSize, int $size, ?string $expected): void {
+		$warning = PageTrashRestore::trashWarning($this->createTrashFile($diskSize, $size), []);
+		if ($expected === null) {
+			self::assertNull($warning);
+		} else {
+			self::assertStringContainsString($expected, (string)$warning);
+		}
 	}
 
 	/**
@@ -65,14 +91,16 @@ class PageTrashRestoreTest extends TestCase {
 	 *
 	 * @param list<array> $rows trash table rows of the collective
 	 * @param array<int, string> $restoredAs locations restoreItemWithoutUser() returns by file ID, defaults to the passed location
+	 * @param array<int, Node> $trashNodes trash nodes by file ID, defaults to a file
 	 */
-	private function runCommand(array $rows, array $options = [], array $restoredAs = []): CommandTester {
+	private function runCommand(array $rows, array $options = [], array $restoredAs = [], array $trashNodes = []): CommandTester {
 		$this->restoreCalls = [];
 		$this->existing = [];
 
 		$backend = $this->createMock(PageTrashBackend::class);
 		$backend->method('getTrashItemFileIdForPage')->with(1, 1)->willReturn(1);
-		$backend->method('getTrashNodeWithoutUser')->willReturnCallback(fn (): File => $this->createTrashFile());
+		$backend->method('getTrashNodeWithoutUser')->willReturnCallback(
+			fn (int $collectiveId, int $fileId): Node => $trashNodes[$fileId] ?? $this->createTrashFile());
 		$backend->method('restoreItemWithoutUser')->willReturnCallback(function (int $collectiveId, int $fileId, string $location) use ($restoredAs): string {
 			$this->restoreCalls[] = [$fileId, $location];
 			$restoredLocation = $restoredAs[$fileId] ?? $location;
@@ -143,5 +171,18 @@ class PageTrashRestoreTest extends TestCase {
 		self::assertSame([], $this->restoreCalls);
 		self::assertStringContainsString('Would restore X/A to A (parent folder X is missing)', $tester->getDisplay());
 		self::assertStringContainsString('Would restore X/A/B.md to A/B.md', $tester->getDisplay());
+	}
+
+	public function testWarnsAboutFolderWithoutReadme(): void {
+		$storage = $this->createMock(IStorage::class);
+		$storage->method('file_exists')->willReturn(true);
+		$folder = $this->createMock(Folder::class);
+		$folder->method('getStorage')->willReturn($storage);
+		$folder->method('getInternalPath')->willReturn('trash/1/A.d1');
+		$folder->method('get')->willThrowException(new NotFoundException());
+
+		$tester = $this->runCommand([self::row(1, 'A')], trashNodes: [1 => $folder]);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertStringContainsString('Warning: it has no Readme.md', $tester->getDisplay());
 	}
 }
