@@ -10,14 +10,23 @@ declare(strict_types=1);
 namespace Unit\Command;
 
 use OCA\Collectives\Command\PageTrashRestore;
+use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Mount\CollectiveFolderManager;
+use OCA\Collectives\Trash\PageTrashBackend;
 use OCA\Collectives\Trash\PageTrashManager;
 use OCP\App\IAppManager;
+use OCP\Files\Folder;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Test\TestCase;
 
 class PageTrashRestoreTest extends TestCase {
+	/** @var list<array{int, string}> file ID and location of each restoreItemWithoutUser() call */
+	private array $restoreCalls = [];
+	/** @var array<string, true> locations of folders in the collective */
+	private array $existing = [];
+
 	public static function mapLocationProvider(): array {
 		return [
 			'nothing restored' => ['Parent/Child.md', [], 'Parent/Child.md'],
@@ -34,18 +43,70 @@ class PageTrashRestoreTest extends TestCase {
 		self::assertEquals($expected, PageTrashRestore::mapLocation($location, $restoredLocations));
 	}
 
-	public function testTrashbinDisabled(): void {
-		$appManager = $this->createMock(IAppManager::class);
-		$appManager->method('isEnabledForUser')->with('files_trashbin')->willReturn(false);
-		$command = new PageTrashRestore(
-			$appManager,
-			$this->createMock(CollectiveMapper::class),
-			$this->createMock(CollectiveFolderManager::class),
-			$this->createMock(PageTrashManager::class),
-		);
+	/**
+	 * Run the command for the trash item with file ID 1 in collective 1
+	 *
+	 * @param list<array> $rows trash table rows of the collective
+	 * @param array<int, string> $restoredAs locations restoreItemWithoutUser() returns by file ID, defaults to the passed location
+	 */
+	private function runCommand(array $rows, array $options = [], array $restoredAs = []): CommandTester {
+		$this->restoreCalls = [];
+		$this->existing = [];
 
-		$tester = new CommandTester($command);
-		self::assertSame(1, $tester->execute(['collective_id' => '1', 'page_id' => '2']));
-		self::assertStringContainsString('files_trashbin is disabled', $tester->getDisplay());
+		$backend = $this->createMock(PageTrashBackend::class);
+		$backend->method('getTrashItemFileIdForPage')->with(1, 1)->willReturn(1);
+		$backend->method('restoreItemWithoutUser')->willReturnCallback(function (int $collectiveId, int $fileId, string $location) use ($restoredAs): string {
+			$this->restoreCalls[] = [$fileId, $location];
+			$restoredLocation = $restoredAs[$fileId] ?? $location;
+			$this->existing[$restoredLocation] = true;
+			return $restoredLocation;
+		});
+
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('isEnabledForUser')->with('files_trashbin')->willReturn(true);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(PageTrashBackend::class)->willReturn($backend);
+		$collective = new Collective();
+		$collective->setId(1);
+		$collectiveMapper = $this->createMock(CollectiveMapper::class);
+		$collectiveMapper->method('findByIdAndUser')->willReturnCallback(static fn (int $id): ?Collective => $id === 1 ? $collective : null);
+		$collectiveFolder = $this->createMock(Folder::class);
+		$collectiveFolder->method('nodeExists')->willReturnCallback(fn (string $path): bool => isset($this->existing[$path]));
+		$collectiveFolderManager = $this->createMock(CollectiveFolderManager::class);
+		$collectiveFolderManager->method('getFolder')->with(1)->willReturn($collectiveFolder);
+		$trashManager = $this->createMock(PageTrashManager::class);
+		$trashManager->method('listTrashForCollectives')->with([1])->willReturn($rows);
+
+		$tester = new CommandTester(new PageTrashRestore($appManager, $container, $collectiveMapper, $collectiveFolderManager, $trashManager));
+		$tester->execute($options + ['collective_id' => '1', 'page_id' => '1']);
+		return $tester;
+	}
+
+	private static function row(int $fileId, string $location, int $deletedTime = 1000): array {
+		return ['file_id' => $fileId, 'original_location' => $location, 'name' => basename($location), 'deleted_time' => $deletedTime];
+	}
+
+	public function testRestoresParentsFirstIntoRenamedParents(): void {
+		$tester = $this->runCommand(
+			[self::row(3, 'A/C/D.md'), self::row(1, 'A'), self::row(2, 'A/C')],
+			['--recursive' => true],
+			restoredAs: [1 => 'A (1)'],
+		);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertSame([[1, 'A'], [2, 'A (1)/C'], [3, 'A (1)/C/D.md']], $this->restoreCalls);
+	}
+
+	public function testSkipsPagesBelowMissingParentFolder(): void {
+		$tester = $this->runCommand([self::row(1, 'A'), self::row(2, 'A/C/D.md')], ['--recursive' => true]);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertSame([[1, 'A']], $this->restoreCalls);
+		self::assertStringContainsString('Skipped A/C/D.md: its parent folder A/C is missing', $tester->getDisplay());
+	}
+
+	public function testRestoresRequestedPageWithMissingParentToRoot(): void {
+		$tester = $this->runCommand([self::row(1, 'X/A'), self::row(2, 'X/A/B.md')], ['--recursive' => true]);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertSame([[1, 'A'], [2, 'A/B.md']], $this->restoreCalls);
+		self::assertStringContainsString('parent folder X is missing', $tester->getDisplay());
 	}
 }
