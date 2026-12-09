@@ -2033,11 +2033,13 @@ class FeatureContext implements Context {
 	 */
 	#[\Behat\Step\When('user :user deletes folder :folder')]
 	#[\Behat\Step\When('user :user deletes folder :folder if it :exists')]
-	public function deletesFolder(string $user, string $folderName, ?string $noFail = null): void {
+	#[\Behat\Step\When('user :user deletes file :file')]
+	#[\Behat\Step\When('user :user deletes file :file if it :exists')]
+	public function deletesNode(string $user, string $nodeName, ?string $noFail = null): void {
 		$this->setCurrentUser($user);
-		$folderPath = '/dav/files/' . $user . '/' . $folderName;
+		$path = '/dav/files/' . $user . '/' . $nodeName;
 
-		$this->sendRemoteRequest('DELETE', $folderPath);
+		$this->sendRemoteRequest('DELETE', $path);
 		if ($noFail === null) {
 			$this->assertStatusCode(204);
 		}
