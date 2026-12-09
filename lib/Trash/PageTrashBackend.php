@@ -147,23 +147,21 @@ class PageTrashBackend implements ITrashBackend {
 	/**
 	 * Restore a trash item without user context, e.g. from occ
 	 *
+	 * Also restores the attachments folder of the page next to it. Does not check permissions.
+	 * Never call it on behalf of a user.
+	 *
 	 * @param int $fileId File ID of the trash item (folder ID for trashed folders)
-	 * @param string|null $location Target location relative to the collective folder, defaults to original location
+	 * @param string $location Target location relative to the collective folder
 	 * @return string Location relative to the collective folder the item was restored to
 	 * @throws NotFoundException
 	 * @throws InvalidPathException
 	 * @throws NotPermittedException
 	 */
-	public function restoreItemWithoutUser(int $collectiveId, int $fileId, ?string $location = null): string {
-		$row = $this->trashManager->getTrashItemByFileId($fileId);
-		if ($row === null || (int)$row['collective_id'] !== $collectiveId) {
-			throw new NotFoundException('Trash item ' . $fileId . ' not found in collective ' . $collectiveId);
-		}
-
+	public function restoreItemWithoutUser(int $collectiveId, int $fileId, string $location): string {
+		[$row, $node] = $this->getTrashItemWithoutUser($collectiveId, $fileId);
 		$name = (string)$row['name'];
 		$deletedTime = (int)$row['deleted_time'];
-		$node = $this->getTrashFolder($collectiveId)->get(self::getTrashFilename($name, $deletedTime));
-		$restoredLocation = $this->restoreNode($collectiveId, $node, $location ?? (string)$row['original_location'], $name, $deletedTime);
+		$restoredLocation = $this->restoreNode($collectiveId, $node, $location, $name, $deletedTime);
 
 		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $name, $fileId, $deletedTime);
 		if ($attachmentsNode !== null && null !== $attachmentsRow = $this->trashManager->getTrashItemByFileId($attachmentsNode->getId())) {
@@ -179,6 +177,33 @@ class PageTrashBackend implements ITrashBackend {
 		}
 
 		return $restoredLocation;
+	}
+
+	/**
+	 * Node of a trash item in the trash folder, without user context
+	 *
+	 * @param int $fileId File ID of the trash item (folder ID for trashed folders)
+	 * @throws NotFoundException
+	 * @throws NotPermittedException
+	 */
+	public function getTrashNodeWithoutUser(int $collectiveId, int $fileId): Node {
+		return $this->getTrashItemWithoutUser($collectiveId, $fileId)[1];
+	}
+
+	/**
+	 * Trash table row and node of a trash item, without creating the trash folder if it is missing
+	 *
+	 * @return array{0: array, 1: Node}
+	 * @throws NotFoundException
+	 * @throws NotPermittedException
+	 */
+	private function getTrashItemWithoutUser(int $collectiveId, int $fileId): array {
+		$row = $this->trashManager->getTrashItemByFileId($fileId);
+		if ($row === null || (int)$row['collective_id'] !== $collectiveId) {
+			throw new NotFoundException('Trash item ' . $fileId . ' not found in collective ' . $collectiveId);
+		}
+		$trashFilename = self::getTrashFilename((string)$row['name'], (int)$row['deleted_time']);
+		return [$row, $this->getAppFolder()->get('trash/' . $collectiveId . '/' . $trashFilename)];
 	}
 
 	/**

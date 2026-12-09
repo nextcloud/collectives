@@ -16,7 +16,9 @@ use OCA\Collectives\Mount\CollectiveFolderManager;
 use OCA\Collectives\Trash\PageTrashBackend;
 use OCA\Collectives\Trash\PageTrashManager;
 use OCP\App\IAppManager;
+use OCP\Files\File;
 use OCP\Files\Folder;
+use OCP\Files\Storage\IStorage;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Test\TestCase;
@@ -43,6 +45,21 @@ class PageTrashRestoreTest extends TestCase {
 		self::assertEquals($expected, PageTrashRestore::mapLocation($location, $restoredLocations));
 	}
 
+	public function testParseTime(): void {
+		self::assertNull(PageTrashRestore::parseTime(null));
+		self::assertSame(1700000000, PageTrashRestore::parseTime('1700000000'));
+		self::assertSame(1700000000, PageTrashRestore::parseTime('2023-11-14 22:13:20 +00:00'));
+	}
+
+	private function createTrashFile(): File {
+		$storage = $this->createMock(IStorage::class);
+		$storage->method('file_exists')->willReturn(true);
+		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($storage);
+		$file->method('getInternalPath')->willReturn('trash/1/Page.md.d1');
+		return $file;
+	}
+
 	/**
 	 * Run the command for the trash item with file ID 1 in collective 1
 	 *
@@ -55,6 +72,7 @@ class PageTrashRestoreTest extends TestCase {
 
 		$backend = $this->createMock(PageTrashBackend::class);
 		$backend->method('getTrashItemFileIdForPage')->with(1, 1)->willReturn(1);
+		$backend->method('getTrashNodeWithoutUser')->willReturnCallback(fn (): File => $this->createTrashFile());
 		$backend->method('restoreItemWithoutUser')->willReturnCallback(function (int $collectiveId, int $fileId, string $location) use ($restoredAs): string {
 			$this->restoreCalls[] = [$fileId, $location];
 			$restoredLocation = $restoredAs[$fileId] ?? $location;
@@ -96,6 +114,15 @@ class PageTrashRestoreTest extends TestCase {
 		self::assertSame([[1, 'A'], [2, 'A (1)/C'], [3, 'A (1)/C/D.md']], $this->restoreCalls);
 	}
 
+	public function testTimeRangeOnlyAppliesToPagesBelow(): void {
+		$tester = $this->runCommand(
+			[self::row(1, 'A', 50), self::row(2, 'A/B.md', 150), self::row(3, 'A/C.md', 250)],
+			['--recursive' => true, '--deleted-after' => '100', '--deleted-before' => '200'],
+		);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertSame([[1, 'A'], [2, 'A/B.md']], $this->restoreCalls);
+	}
+
 	public function testSkipsPagesBelowMissingParentFolder(): void {
 		$tester = $this->runCommand([self::row(1, 'A'), self::row(2, 'A/C/D.md')], ['--recursive' => true]);
 		self::assertSame(0, $tester->getStatusCode());
@@ -108,5 +135,13 @@ class PageTrashRestoreTest extends TestCase {
 		self::assertSame(0, $tester->getStatusCode());
 		self::assertSame([[1, 'A'], [2, 'A/B.md']], $this->restoreCalls);
 		self::assertStringContainsString('parent folder X is missing', $tester->getDisplay());
+	}
+
+	public function testDryRun(): void {
+		$tester = $this->runCommand([self::row(1, 'X/A'), self::row(2, 'X/A/B.md')], ['--recursive' => true, '--dry-run' => true]);
+		self::assertSame(0, $tester->getStatusCode());
+		self::assertSame([], $this->restoreCalls);
+		self::assertStringContainsString('Would restore X/A to A (parent folder X is missing)', $tester->getDisplay());
+		self::assertStringContainsString('Would restore X/A/B.md to A/B.md', $tester->getDisplay());
 	}
 }
