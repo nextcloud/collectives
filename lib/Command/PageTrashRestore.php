@@ -13,6 +13,9 @@ use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Fs\NodeHelper;
 use OCA\Collectives\Model\PageInfo;
 use OCA\Collectives\Mount\CollectiveFolderManager;
+use OCA\Collectives\Service\MissingDependencyException;
+use OCA\Collectives\Service\NotFoundException as CollectiveNotFoundException;
+use OCA\Collectives\Service\NotPermittedException as CollectiveNotPermittedException;
 use OCA\Collectives\Trash\PageTrashBackend;
 use OCA\Collectives\Trash\PageTrashManager;
 use OCP\App\IAppManager;
@@ -25,6 +28,7 @@ use OCP\Files\NotPermittedException;
 use OCP\Lock\LockedException;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -52,10 +56,10 @@ class PageTrashRestore extends Command {
 		$this
 			->setName('collectives:pages:trashbin:restore')
 			->setDescription('Restore a page from the collectives page trashbin.')
-			->addArgument('collective_id', InputArgument::REQUIRED, 'ID of the collective')
-			->addArgument('page_id', InputArgument::REQUIRED, 'ID of the page')
+			->addArgument('collective', InputArgument::REQUIRED, 'name or ID of the collective')
+			->addArgument('page_id', InputArgument::OPTIONAL, 'ID of the page, as listed when leaving it out')
 			->addOption('recursive', 'r', InputOption::VALUE_NONE, 'also restore all trashed pages below the page')
-			->addOption('deleted-after', null, InputOption::VALUE_REQUIRED, 'with --recursive, only restore pages below that were deleted at or after this time (e.g. "2026-11-11 08:00 +01:00" or a Unix timestamp)')
+			->addOption('deleted-after', null, InputOption::VALUE_REQUIRED, 'with --recursive, only restore pages below that were deleted at or after this time (e.g. "2026-11-11 08:00 +01:00" or a Unix timestamp). Without an offset, the time is in the server time zone, as shown when listing the trash')
 			->addOption('deleted-before', null, InputOption::VALUE_REQUIRED, 'with --recursive, only restore pages below that were deleted at or before this time')
 			->addOption('dry-run', null, InputOption::VALUE_NONE, 'only show what would be restored');
 		parent::configure();
@@ -67,8 +71,6 @@ class PageTrashRestore extends Command {
 			return 1;
 		}
 
-		$collectiveId = (int)$input->getArgument('collective_id');
-		$pageId = (int)$input->getArgument('page_id');
 		$recursive = (bool)$input->getOption('recursive');
 		$dryRun = (bool)$input->getOption('dry-run');
 		try {
@@ -83,12 +85,17 @@ class PageTrashRestore extends Command {
 			return 1;
 		}
 
-		if ($this->collectiveMapper->findByIdAndUser($collectiveId) === null) {
-			$output->writeln('<error>Collective not found: ' . $collectiveId . '</error>');
+		$collectiveId = $this->findCollectiveId($output, (string)$input->getArgument('collective'));
+		if ($collectiveId === null) {
 			return 1;
 		}
 
 		$rows = $this->trashManager->listTrashForCollectives([$collectiveId]);
+		if ($input->getArgument('page_id') === null) {
+			self::listTrash($output, $rows);
+			return 0;
+		}
+		$pageId = (int)$input->getArgument('page_id');
 		$rowsByFileId = [];
 		$readmeTrashIds = [];
 		foreach ($rows as $row) {
@@ -190,6 +197,51 @@ class PageTrashRestore extends Command {
 		}
 
 		return $failed === 0 ? 0 : 1;
+	}
+
+	/**
+	 * ID of a collective given by ID or name, null if there is none or several have the name
+	 */
+	private function findCollectiveId(OutputInterface $output, string $collective): ?int {
+		if (ctype_digit($collective) && $this->collectiveMapper->findByIdAndUser((int)$collective) !== null) {
+			return (int)$collective;
+		}
+
+		$names = [];
+		foreach ($this->collectiveMapper->getAll() as $candidate) {
+			try {
+				$names[$candidate->getId()] = $this->collectiveMapper->idToName($candidate->getId(), null, true);
+			} catch (MissingDependencyException|CollectiveNotFoundException|CollectiveNotPermittedException) {
+			}
+		}
+		$ids = array_keys($names, $collective, true);
+		if (count($ids) === 1) {
+			return $ids[0];
+		}
+		$output->writeln('<error>' . ($ids === []
+			? 'Collective not found: ' . $collective . '. Collectives: ' . implode(', ', array_map(static fn (int $id, string $name): string => $name . ' (' . $id . ')', array_keys($names), $names))
+			: 'Several collectives are named ' . $collective . '. Use one of their IDs instead: ' . implode(', ', $ids)) . '</error>');
+		return null;
+	}
+
+	/**
+	 * Print the trashed pages of a collective with the IDs to restore them by
+	 *
+	 * @param list<array> $rows trash table rows, ordered by deleted time
+	 */
+	private static function listTrash(OutputInterface $output, array $rows): void {
+		// Attachment folders get restored together with their page
+		$rows = array_filter($rows, static fn (array $row): bool => !str_starts_with((string)$row['name'], '.attachments.'));
+		if ($rows === []) {
+			$output->writeln('The page trash of this collective is empty');
+			return;
+		}
+		$table = new Table($output);
+		$table->setHeaders(['ID', 'Deleted', 'Deleted by', 'Location']);
+		foreach ($rows as $row) {
+			$table->addRow([$row['file_id'], date('Y-m-d H:i:s P', (int)$row['deleted_time']), $row['deleted_by'], $row['original_location']]);
+		}
+		$table->render();
 	}
 
 	/**
