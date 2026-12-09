@@ -248,8 +248,16 @@ class PageTrashBackend implements ITrashBackend {
 			}
 		}
 
+		// Without this check, a trash item that is in the file cache but not on disk would be
+		// moved in the file cache and dropped from trash, leaving a page that can't be opened
+		if (!$trashStorage->file_exists($node->getInternalPath())) {
+			throw new NotFoundException('Trash item ' . $name . ' is missing on disk');
+		}
+
 		$targetLocation = $targetFolder->getInternalPath() . '/' . $originalLocation;
-		$targetFolder->getStorage()->moveFromStorage($trashStorage, $node->getInternalPath(), $targetLocation);
+		if (!$targetFolder->getStorage()->moveFromStorage($trashStorage, $node->getInternalPath(), $targetLocation)) {
+			throw new NotPermittedException('Failed to move trash item ' . $name . ' to ' . $originalLocation);
+		}
 		$targetFolder->getStorage()->getUpdater()->renameFromStorage($trashStorage, $node->getInternalPath(), $targetLocation);
 		$this->trashManager->removeItem($collectiveId, $name, $deletedTime);
 
