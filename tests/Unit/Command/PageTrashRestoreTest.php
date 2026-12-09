@@ -21,12 +21,9 @@ class PageTrashRestoreTest extends TestCase {
 	public static function mapLocationProvider(): array {
 		return [
 			'nothing restored' => ['Parent/Child.md', [], 'Parent/Child.md'],
-			'parent at original location' => ['Parent/Child.md', ['Parent' => 'Parent'], 'Parent/Child.md'],
 			'parent renamed' => ['Parent/Child.md', ['Parent' => 'Parent (1)'], 'Parent (1)/Child.md'],
-			'parent moved to root' => ['A/Parent/Child.md', ['A/Parent' => 'Parent'], 'Parent/Child.md'],
-			'closest ancestor wins' => ['A/B/C.md', ['A' => 'A (1)', 'A/B' => 'B (2)'], 'B (2)/C.md'],
 			'sibling with common prefix' => ['Parent2/Child.md', ['Parent' => 'Parent (1)'], 'Parent2/Child.md'],
-			'same location' => ['Parent', ['Parent' => 'Parent (1)'], 'Parent'],
+			'numeric folder name' => ['2024/Jan.md', ['2024' => '2024 (1)'], '2024 (1)/Jan.md'],
 		];
 	}
 

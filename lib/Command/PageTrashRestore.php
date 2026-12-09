@@ -148,23 +148,30 @@ class PageTrashRestore extends Command {
 	}
 
 	/**
+	 * Locations of the folders that contain a location, closest first
+	 *
+	 * @return \Generator<int, string>
+	 */
+	private static function ancestors(string $location): \Generator {
+		while (!in_array($location = dirname($location), ['.', '/'], true)) {
+			yield $location;
+		}
+	}
+
+	/**
 	 * Apply the restore location of the closest restored ancestor to a location
 	 *
 	 * Restored ancestors may have ended up at a different location (e.g. `Page (1)`
 	 * because of a name conflict).
 	 *
-	 * @param array<string, string> $restoredLocations original location => restored location
+	 * @param array<array-key, string> $restoredLocations original location => restored location
 	 */
 	public static function mapLocation(string $location, array $restoredLocations): string {
-		$best = '';
-		foreach (array_keys($restoredLocations) as $original) {
-			if (str_starts_with($location, $original . '/') && strlen($original) > strlen($best)) {
-				$best = $original;
+		foreach (self::ancestors($location) as $ancestor) {
+			if (isset($restoredLocations[$ancestor])) {
+				return $restoredLocations[$ancestor] . substr($location, strlen($ancestor));
 			}
 		}
-		if ($best === '') {
-			return $location;
-		}
-		return $restoredLocations[$best] . substr($location, strlen($best));
+		return $location;
 	}
 }
