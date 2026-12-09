@@ -292,10 +292,33 @@ class PageTrashBackend implements ITrashBackend {
 			$trashFolder = $this->getTrashFolder($collectiveId);
 			$trashStorage = $trashFolder->getStorage();
 			$time = time();
-			$trashName = self::getTrashFilename($name, $time);
 			[$unJailedStorage, $unJailedInternalPath] = $this->unwrapJails($storage, $internalPath);
-			$targetInternalPath = $trashFolder->getInternalPath() . '/' . $trashName;
+			$deletedBy = $this->userSession->getUser()?->getUID() ?? '';
 
+			// Insert the trash record before moving the file so that the
+			// on-disk name already matches the confirmed deleted_time.
+			// The unique constraint on (folder_id, name, deleted_time) uses
+			// second granularity, so concurrent deletes of same-named files
+			// can collide.  Retry with an incremented timestamp on conflict.
+			$time = time();
+			for ($retry = 0; $retry < 1000; $retry++) {
+				try {
+					$this->trashManager->addTrashItem($collectiveId, $name, $time, $internalPath, $fileEntry->getId(), $deletedBy);
+					break;
+				} catch (\OCP\DB\Exception $e) {
+					if (
+						$e->getReason() === \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION
+						&& $retry < 999
+					) {
+						$time++;
+					} else {
+						throw $e;
+					}
+				}
+			}
+
+			$trashName = self::getTrashFilename($name, $time);
+			$targetInternalPath = $trashFolder->getInternalPath() . '/' . $trashName;
 			// Get pageId for trashing page in collectives page database
 			$trashPageId = null;
 			if ($fileEntry->getMimeType() === 'httpd/unix-directory') {
@@ -308,12 +331,12 @@ class PageTrashBackend implements ITrashBackend {
 			}
 
 			if ($trashStorage->moveFromStorage($unJailedStorage, $unJailedInternalPath, $targetInternalPath)) {
-				$deletedBy = $this->userSession->getUser()?->getUID() ?? '';
-				$this->trashManager->addTrashItem($collectiveId, $name, $time, $internalPath, $fileEntry->getId(), $deletedBy);
 				if ($trashStorage->getCache()->getId($targetInternalPath) !== $fileEntry->getId()) {
 					$trashStorage->getCache()->moveFromCache($unJailedStorage->getCache(), $unJailedInternalPath, $targetInternalPath);
 				}
 			} else {
+				// Move failed — clean up the DB record to avoid an orphaned trash entry
+				$this->trashManager->removeItem($collectiveId, $name, $time);
 				throw new Exception('Failed to move collective item to trash');
 			}
 

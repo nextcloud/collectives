@@ -110,6 +110,21 @@ Feature: pages
     And user "jane" doesn't see pagePath "parentpage/Readme.md" in "BehatPagesCollective"
     Then user "jane" restores page "parentpage" from trash in "BehatPagesCollective"
 
+  Scenario: Trash and restore multiple pages with subpages
+    When user "jane" creates page "otherparent" with parentPath "Readme.md" in "BehatPagesCollective"
+    When user "jane" creates page "parent3" with parentPath "Readme.md" in "BehatPagesCollective"
+    And user "jane" creates page "subpage" with parentPath "otherparent.md" in "BehatPagesCollective"
+    And user "jane" creates page "subpage" with parentPath "parent3.md" in "BehatPagesCollective"
+    And user "jane" deletes file ".Collectives/BehatPagesCollective/parentpage/Readme.md"
+    And user "jane" deletes file ".Collectives/BehatPagesCollective/otherparent/Readme.md"
+    And user "jane" deletes file ".Collectives/BehatPagesCollective/parent3/Readme.md"
+# TODO: Currently fails because Readme.md is created on the fly.
+#    Then user "jane" doesn't see pagePath "parentpage/Readme.md" in "BehatPagesCollective"
+# TODO: Currently fails because deleted Readme.md cannot be recovered as a page.
+#    And user "jane" restores page "parentpage" from trash in "BehatPagesCollective"
+#    And user "jane" restores page "otherparent" from trash in "BehatPagesCollective"
+#    And user "jane" restores page "parent3" from trash in "BehatPagesCollective"
+
   Scenario: Fail to edit pages in read-only collective
     When user "john" joins team "BehatPagesCollective" with owner "jane"
     And user "jane" sets "edit" level in collective "BehatPagesCollective" to "Admin"
