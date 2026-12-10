@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use OCA\Circles\Model\Circle;
 use OCA\Circles\Model\Member;
+use OCA\Collectives\AuditLog\Operation;
 use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Db\CollectiveUserSettingsMapper;
@@ -33,6 +34,8 @@ use OCP\Files\Folder;
 use OCP\Files\InvalidPathException;
 use OCP\Files\NotFoundException as FilesNotFoundException;
 use OCP\IL10N;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
+use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\String\Slugger\SluggerInterface;
 use Symfony\Component\String\UnicodeString;
 use Test\TestCase;
@@ -44,6 +47,9 @@ class CollectiveServiceTest extends TestCase {
 	private CollectiveFolderManager $collectiveFolderManager;
 	private CircleHelper $circleHelper;
 	private IL10N $l10n;
+	private IEventDispatcher&MockObject $eventDispatcher;
+	/** @var list<CriticalActionPerformedEvent> */
+	private array $auditEvents = [];
 	private CollectiveService $service;
 
 	protected function setUp(): void {
@@ -67,7 +73,13 @@ class CollectiveServiceTest extends TestCase {
 		$pageMapper = $this->createMock(PageMapper::class);
 		$tagMapper = $this->createMock(TagMapper::class);
 		$this->l10n = $this->createMock(IL10N::class);
-		$eventDispatcher = $this->createMock(IEventDispatcher::class);
+		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
+		$this->eventDispatcher->method('dispatchTyped')
+			->willReturnCallback(function (object $event): void {
+				if ($event instanceof CriticalActionPerformedEvent) {
+					$this->auditEvents[] = $event;
+				}
+			});
 
 		$nodeHelper = $this->createMock(NodeHelper::class);
 		$nodeHelper->method('sanitiseFilename')
@@ -88,7 +100,7 @@ class CollectiveServiceTest extends TestCase {
 			$pageMapper,
 			$tagMapper,
 			$this->l10n,
-			$eventDispatcher,
+			$this->eventDispatcher,
 			$nodeHelper,
 			$slugger,
 		);
@@ -188,6 +200,11 @@ class CollectiveServiceTest extends TestCase {
 			->willReturn($collective);
 		[$collective, $info] = $this->service->createCollective($this->userId, 'de', 'free');
 		self::assertIsCallable([$collective, 'jsonSerialize']);
+		$this->assertAuditEvent(
+			Operation::CollectiveCreated,
+			'Collective %s was created for team %s',
+			['collectiveId' => 123, 'circleId' => 'CircleId'],
+		);
 		self::assertEquals([
 			'id' => 123,
 			'slug' => 'free-123',
@@ -249,6 +266,11 @@ class CollectiveServiceTest extends TestCase {
 
 		$this->service->deleteCollective(123, $this->userId, true);
 		self::assertSame(['purge', 'destroyCircle'], $calls);
+		$this->assertAuditEvent(
+			Operation::CollectiveDeleted,
+			'Collective %s of team %s was deleted permanently, team deleted: %s',
+			['collectiveId' => 123, 'circleId' => 'CircleId', 'teamDeleted' => 'true'],
+		);
 	}
 
 	public function testDeleteCollectiveKeepCircleUnflagsCircleAfterPurge(): void {
@@ -275,6 +297,11 @@ class CollectiveServiceTest extends TestCase {
 
 		$this->service->deleteCollective(123, $this->userId, false);
 		self::assertSame(['purge', 'unflagCircle'], $calls);
+		$this->assertAuditEvent(
+			Operation::CollectiveDeleted,
+			'Collective %s of team %s was deleted permanently, team deleted: %s',
+			['collectiveId' => 123, 'circleId' => 'CircleId', 'teamDeleted' => 'false'],
+		);
 	}
 
 	public function testDeleteCollectiveKeepsCircleIfPurgeFails(): void {
@@ -291,8 +318,12 @@ class CollectiveServiceTest extends TestCase {
 		$this->circleHelper->expects(self::never())
 			->method('unflagCircleAsAppManaged');
 
-		$this->expectException(NotFoundException::class);
-		$this->service->deleteCollective(123, $this->userId, true);
+		try {
+			$this->service->deleteCollective(123, $this->userId, true);
+			self::fail('Expected NotFoundException');
+		} catch (NotFoundException) {
+		}
+		self::assertSame([], $this->auditEvents);
 	}
 
 	public function testDeleteCollectiveAndCircleAsNonOwnerFailsBeforePurge(): void {
@@ -309,5 +340,84 @@ class CollectiveServiceTest extends TestCase {
 
 		$this->expectException(NotPermittedException::class);
 		$this->service->deleteCollective(123, $this->userId, true);
+	}
+
+	private function mockCollective(): Collective {
+		$collective = new Collective();
+		$collective->setId(123);
+		$collective->setCircleId('CircleId');
+		$collective->setPermissions(Collective::defaultPermissions);
+		$this->collectiveMapper->method('findByIdAndUser')
+			->with(123, $this->userId)
+			->willReturn($collective);
+		return $collective;
+	}
+
+	public function testTrashCollectiveDispatchesAuditEvent(): void {
+		$collective = $this->mockCollective();
+		$this->circleHelper->method('isAdmin')
+			->willReturn(true);
+		$this->collectiveMapper->expects(self::once())
+			->method('trash')
+			->willReturn($collective);
+
+		$this->service->trashCollective(123, $this->userId);
+		$this->assertAuditEvent(
+			Operation::CollectiveTrashed,
+			'Collective %s of team %s was moved to trash',
+			['collectiveId' => 123, 'circleId' => 'CircleId'],
+		);
+	}
+
+	public function testTrashCollectiveAsNonAdminDispatchesNothing(): void {
+		$this->mockCollective();
+		$this->circleHelper->method('isAdmin')
+			->willReturn(false);
+
+		try {
+			$this->service->trashCollective(123, $this->userId);
+			self::fail('Expected NotPermittedException');
+		} catch (NotPermittedException) {
+		}
+		self::assertSame([], $this->auditEvents);
+	}
+
+	public function testRestoreCollectiveDispatchesAuditEvent(): void {
+		$collective = $this->mockTrashedCollective();
+		$this->collectiveMapper->expects(self::once())
+			->method('restore')
+			->willReturn($collective);
+
+		$this->service->restoreCollective(123, $this->userId);
+		$this->assertAuditEvent(
+			Operation::CollectiveRestored,
+			'Collective %s of team %s was restored from trash',
+			['collectiveId' => 123, 'circleId' => 'CircleId'],
+		);
+	}
+
+	public function testSetPermissionLevelDispatchesAuditEvent(): void {
+		$collective = $this->mockCollective();
+		$this->circleHelper->method('isAdmin')
+			->willReturn(true);
+		$this->collectiveMapper->expects(self::once())
+			->method('update')
+			->willReturn($collective);
+
+		$this->service->setPermissionLevel(123, $this->userId, Member::LEVEL_ADMIN, Collective::editPermissions);
+		$this->assertAuditEvent(
+			Operation::CollectivePermissionUpdated,
+			'Collective %s permission %s was set to level %s',
+			['collectiveId' => 123, 'permission' => Collective::editPermissions, 'level' => Member::LEVEL_ADMIN],
+		);
+	}
+
+	private function assertAuditEvent(Operation $operation, string $message, array $parameters): void {
+		self::assertCount(1, $this->auditEvents);
+		self::assertSame($message, $this->auditEvents[0]->getLogMessage());
+		self::assertSame($parameters, $this->auditEvents[0]->getParameters());
+		if (method_exists($this->auditEvents[0], 'getOperation')) {
+			self::assertSame($operation->value, $this->auditEvents[0]->getOperation());
+		}
 	}
 }

@@ -27,6 +27,7 @@ use OCA\Collectives\Service\NotPermittedException;
 use OCA\Collectives\Service\PageInfoTreeBuilderFactory;
 use OCA\Collectives\Service\PageService;
 use OCA\Collectives\Service\SessionService;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Mount\IMountPoint;
@@ -130,6 +131,7 @@ class PageServiceTest extends TestCase {
 			$pageLinkMapper,
 			$pageInfoTreeBuilderFactory,
 			$notificationService,
+			$this->createMock(IEventDispatcher::class),
 		);
 	}
 
