@@ -19,6 +19,7 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\Http\Client\LocalServerException;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -38,6 +39,7 @@ class StaticSiteGeneratorClient {
 	public function __construct(
 		private readonly IClientService $clientService,
 		private readonly IAppConfig $appConfig,
+		private readonly IConfig $config,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
@@ -117,7 +119,8 @@ class StaticSiteGeneratorClient {
 	 */
 	public function delete(StaticSite $staticSite): bool {
 		$path = self::STATIC_SITES_PATH . '/' . rawurlencode($staticSite->getStaticSiteId());
-		$response = $this->request('DELETE', $path, ['data' => ['callback_status_url' => $this->getCallbackUrl($staticSite)]]);
+		$payload = ['callback_status_url' => $this->getCallbackUrl($staticSite)] + $this->getOrigin($staticSite);
+		$response = $this->request('DELETE', $path, ['data' => $payload]);
 		if ($response->getStatusCode() === Http::STATUS_NOT_FOUND) {
 			return false;
 		}
@@ -157,6 +160,17 @@ class StaticSiteGeneratorClient {
 			'callback_status_url' => $this->getCallbackUrl($staticSite),
 			'title' => $title,
 			'render_options' => ['theme' => $theme],
+		] + $this->getOrigin($staticSite);
+	}
+
+	/**
+	 * Identify where the static site comes from, so the static site generator can tell apart
+	 * static sites of different Nextcloud instances and collectives.
+	 */
+	private function getOrigin(StaticSite $staticSite): array {
+		return [
+			'nextcloud_instance_id' => $this->config->getSystemValueString('instanceid'),
+			'collective_id' => $staticSite->getCollectiveId(),
 		];
 	}
 
