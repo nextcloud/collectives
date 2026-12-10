@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Collectives\Service;
 
 use Exception;
+use OCA\Collectives\AuditLog\Operation;
 use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\Page;
 use OCA\Collectives\Db\PageLinkMapper;
@@ -22,6 +23,7 @@ use OCA\Collectives\Notification\Notifier;
 use OCA\Collectives\Trash\PageTrashBackend;
 use OCA\NotifyPush\Queue\IQueue;
 use OCP\App\IAppManager;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\InvalidPathException;
@@ -56,6 +58,7 @@ class PageService {
 		private readonly PageLinkMapper $pageLinkMapper,
 		private readonly PageInfoTreeBuilderFactory $pageInfoTreeBuilderFactory,
 		private readonly NotificationService $notificationService,
+		private readonly IEventDispatcher $eventDispatcher,
 	) {
 		try {
 			$this->pushQueue = $container->get(IQueue::class);
@@ -1273,6 +1276,11 @@ class PageService {
 		} catch (FilesNotFoundException|FilesNotPermittedException $e) {
 			throw new NotFoundException('Failed to delete page from trash ' . $id . ':' . $e->getMessage());
 		}
+
+		$this->eventDispatcher->dispatchTyped(Operation::PageDeleted->event(
+			'Page %s of collective %s was deleted permanently from trash',
+			['pageId' => $id, 'collectiveId' => $collectiveId],
+		));
 
 		$this->notifyPush(['collectiveId' => $collectiveId, 'removed' => [$id]]);
 	}
