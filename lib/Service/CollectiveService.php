@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Collectives\Service;
 
 use OCA\Circles\Model\Member;
+use OCA\Collectives\AuditLog\Operation;
 use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Db\CollectiveUserSettingsMapper;
@@ -244,6 +245,11 @@ class CollectiveService extends CollectiveServiceBase {
 			throw new NotFoundException($e->getMessage(), 0, $e);
 		}
 
+		$this->eventDispatcher->dispatchTyped(Operation::CollectiveCreated->event(
+			'Collective %s was created for team %s',
+			['collectiveId' => $collective->getId(), 'circleId' => $circle->getSingleId()],
+		));
+
 		return [$collective, $message];
 	}
 
@@ -287,8 +293,14 @@ class CollectiveService extends CollectiveServiceBase {
 		}
 
 		$collective->updatePermissionLevel($permissionLevel, $permission);
+		$collective = $this->collectiveMapper->update($collective);
 
-		return $this->collectiveMapper->update($collective);
+		$this->eventDispatcher->dispatchTyped(Operation::CollectivePermissionUpdated->event(
+			'Collective %s permission %s was set to level %s',
+			['collectiveId' => $collective->getId(), 'permission' => $permission, 'level' => $permissionLevel],
+		));
+
+		return $collective;
 	}
 
 	/**
@@ -327,7 +339,14 @@ class CollectiveService extends CollectiveServiceBase {
 			$this->eventDispatcher->dispatchTyped(new InvalidateMountCacheEvent(null));
 		}
 
-		return $this->collectiveMapper->trash($collective);
+		$collective = $this->collectiveMapper->trash($collective);
+
+		$this->eventDispatcher->dispatchTyped(Operation::CollectiveTrashed->event(
+			'Collective %s of team %s was moved to trash',
+			['collectiveId' => $collective->getId(), 'circleId' => $collective->getCircleId()],
+		));
+
+		return $collective;
 	}
 
 	/**
@@ -352,6 +371,11 @@ class CollectiveService extends CollectiveServiceBase {
 		} else {
 			$this->circleHelper->unflagCircleAsAppManaged($circleId);
 		}
+
+		$this->eventDispatcher->dispatchTyped(Operation::CollectiveDeleted->event(
+			'Collective %s of team %s was deleted permanently, team deleted: %s',
+			['collectiveId' => $id, 'circleId' => $circleId, 'teamDeleted' => $deleteCircle ? 'true' : 'false'],
+		));
 
 		return $collective;
 	}
@@ -407,6 +431,13 @@ class CollectiveService extends CollectiveServiceBase {
 			$this->eventDispatcher->dispatchTyped(new InvalidateMountCacheEvent(null));
 		}
 
-		return $this->collectiveMapper->restore($collective);
+		$collective = $this->collectiveMapper->restore($collective);
+
+		$this->eventDispatcher->dispatchTyped(Operation::CollectiveRestored->event(
+			'Collective %s of team %s was restored from trash',
+			['collectiveId' => $collective->getId(), 'circleId' => $collective->getCircleId()],
+		));
+
+		return $collective;
 	}
 }

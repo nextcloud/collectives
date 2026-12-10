@@ -35,6 +35,20 @@ In case of questions or feedback, you can join [the community](https://help.next
 We're also available at [our public Collectives conversation](https://cloud.nextcloud.com/call/2618694936) if you
 want to join the discussion.
 
+## 🔍 Audit log
+
+With the admin_audit app enabled, these actions are logged:
+
+| Operation | Logged when |
+|---|---|
+| `collectives.collective.created` | A collective is created |
+| `collectives.collective.trashed` | A collective is moved to the trash |
+| `collectives.collective.restored` | A collective is restored from the trash |
+| `collectives.collective.deleted` | A collective is deleted permanently from the trash, optionally with its team |
+| `collectives.collective.purged` | A collective is deleted permanently because its team was deleted |
+| `collectives.collective_permission.updated` | The member level required to edit pages or create shares is changed |
+| `collectives.page.deleted` | A page is deleted permanently from the page trash |
+
 ## 🚧 Development setup
 
 See [DEVELOPING.md](DEVELOPING.md) to set up a development environment and learn how to contribute.
