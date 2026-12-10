@@ -25,6 +25,7 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\Http\Client\LocalServerException;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\Constraint\Callback;
@@ -41,6 +42,8 @@ class StaticSiteGeneratorClientTest extends TestCase {
 	private string $token = 'secret-token';
 	private string $staticSiteId = '01990000-0000-7000-8000-000000000000';
 	private string $buildId = '01990000-0000-7000-8000-000000000001';
+	private string $instanceId = 'oc1a2b3c4d5e';
+	private int $collectiveId = 42;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -54,6 +57,8 @@ class StaticSiteGeneratorClientTest extends TestCase {
 				ConfigLexicon::STATIC_SITE_GENERATOR_URL => $this->url,
 				ConfigLexicon::STATIC_SITE_GENERATOR_TOKEN => $this->token,
 			});
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValueString')->willReturn($this->instanceId);
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('linkToRouteAbsolute')
 			->willReturnMap([
@@ -70,6 +75,7 @@ class StaticSiteGeneratorClientTest extends TestCase {
 		$this->client = new StaticSiteGeneratorClient(
 			$clientService,
 			$appConfig,
+			$config,
 			$urlGenerator,
 			$l10n,
 			$this->logger,
@@ -81,6 +87,7 @@ class StaticSiteGeneratorClientTest extends TestCase {
 		$staticSite->setStaticSiteId($this->staticSiteId);
 		$staticSite->setBuildId($this->buildId);
 		$staticSite->setSlug('my-site');
+		$staticSite->setCollectiveId($this->collectiveId);
 		return $staticSite;
 	}
 
@@ -159,6 +166,8 @@ class StaticSiteGeneratorClientTest extends TestCase {
 				'callback_status_url' => 'https://cloud.example.org/callback',
 				'title' => 'My Site',
 				'render_options' => ['theme' => $theme],
+				'nextcloud_instance_id' => $this->instanceId,
+				'collective_id' => $this->collectiveId,
 			],
 		];
 	}
@@ -413,9 +422,13 @@ class StaticSiteGeneratorClientTest extends TestCase {
 	public function testDeleteSendsCallbackUrlWithBearerToken(): void {
 		$this->httpClient->expects(self::once())
 			->method('request')
-			->with('DELETE', 'https://ssg.example.org/static-sites/' . $this->staticSiteId, self::callback(static fn (array $options): bool
+			->with('DELETE', 'https://ssg.example.org/static-sites/' . $this->staticSiteId, self::callback(fn (array $options): bool
 				=> $options['headers']['Authorization'] === 'Bearer secret-token'
-				&& $options['json'] === ['data' => ['callback_status_url' => 'https://cloud.example.org/callback']]))
+				&& $options['json'] === ['data' => [
+					'callback_status_url' => 'https://cloud.example.org/callback',
+					'nextcloud_instance_id' => $this->instanceId,
+					'collective_id' => $this->collectiveId,
+				]]))
 			->willReturn($this->makeResponse(202, ''));
 
 		$this->assertTrue($this->client->delete($this->makeStaticSite()));
