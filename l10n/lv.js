@@ -48,6 +48,7 @@ OC.L10N.register(
     "Share link ({index})" : "Kopīgot saiti ({index})",
     "View only" : "Tikai skatīt",
     "Can edit" : "Var labot",
+    "Cannot copy, please copy the link manually" : "Nevar nokopēt, lūgums saiti nokopēt pašrocīgi",
     "Set password" : "Uzstādīt paroli",
     "Password" : "Parole",
     "Customize link" : "Pielāgot saiti",
