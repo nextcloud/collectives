@@ -8,6 +8,7 @@ OC.L10N.register(
     "Back" : "Antaŭen",
     "Members" : "Membroj",
     "Loading…" : "Ŝargado...",
+    "Permissions" : "Permesoj",
     "Preview" : "Antaŭvidi",
     "Edit" : "Modifi",
     "Choose" : "Elekti",
