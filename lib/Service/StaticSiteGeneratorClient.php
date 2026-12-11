@@ -78,10 +78,10 @@ class StaticSiteGeneratorClient {
 	 * @throws StaticSiteGeneratorBusyException Still processing a previous request for the static site
 	 * @throws StaticSiteGeneratorException Request rejected
 	 */
-	public function create(StaticSite $staticSite, string $title, string $theme): void {
-		$response = $this->sendCreate($staticSite, $title, $theme);
+	public function create(StaticSite $staticSite, string $title, string $layout, string $theme): void {
+		$response = $this->sendCreate($staticSite, $title, $layout, $theme);
 		if ($response->getStatusCode() === Http::STATUS_CONFLICT && $this->getErrorMessage($response) !== self::ERROR_SLUG_TAKEN) {
-			$response = $this->sendUpdate($staticSite, $title, $theme);
+			$response = $this->sendUpdate($staticSite, $title, $layout, $theme);
 		}
 		$this->assertAccepted($staticSite, $response);
 	}
@@ -97,10 +97,10 @@ class StaticSiteGeneratorClient {
 	 * @throws StaticSiteGeneratorBusyException Still processing a previous request for the static site
 	 * @throws StaticSiteGeneratorException Request rejected
 	 */
-	public function update(StaticSite $staticSite, string $title, string $theme): void {
-		$response = $this->sendUpdate($staticSite, $title, $theme);
+	public function update(StaticSite $staticSite, string $title, string $layout, string $theme): void {
+		$response = $this->sendUpdate($staticSite, $title, $layout, $theme);
 		if ($response->getStatusCode() === Http::STATUS_NOT_FOUND) {
-			$response = $this->sendCreate($staticSite, $title, $theme);
+			$response = $this->sendCreate($staticSite, $title, $layout, $theme);
 		}
 		$this->assertAccepted($staticSite, $response);
 	}
@@ -132,11 +132,11 @@ class StaticSiteGeneratorClient {
 	 * @throws StaticSiteGeneratorNotConfiguredException
 	 * @throws StaticSiteGeneratorUnavailableException
 	 */
-	private function sendCreate(StaticSite $staticSite, string $title, string $theme): IResponse {
+	private function sendCreate(StaticSite $staticSite, string $title, string $layout, string $theme): IResponse {
 		$payload = [
 			'static_site_id' => $staticSite->getStaticSiteId(),
 			'slug' => $staticSite->getSlug(),
-		] + $this->getPayload($staticSite, $title, $theme);
+		] + $this->getPayload($staticSite, $title, $layout, $theme);
 		return $this->request('POST', self::STATIC_SITES_PATH, ['data' => $payload]);
 	}
 
@@ -144,12 +144,12 @@ class StaticSiteGeneratorClient {
 	 * @throws StaticSiteGeneratorNotConfiguredException
 	 * @throws StaticSiteGeneratorUnavailableException
 	 */
-	private function sendUpdate(StaticSite $staticSite, string $title, string $theme): IResponse {
+	private function sendUpdate(StaticSite $staticSite, string $title, string $layout, string $theme): IResponse {
 		$path = self::STATIC_SITES_PATH . '/' . rawurlencode($staticSite->getStaticSiteId());
-		return $this->request('PATCH', $path, ['data' => $this->getPayload($staticSite, $title, $theme)]);
+		return $this->request('PATCH', $path, ['data' => $this->getPayload($staticSite, $title, $layout, $theme)]);
 	}
 
-	private function getPayload(StaticSite $staticSite, string $title, string $theme): array {
+	private function getPayload(StaticSite $staticSite, string $title, string $layout, string $theme): array {
 		return [
 			'build_id' => $staticSite->getBuildId(),
 			'content_download_url' => $this->urlGenerator->linkToRouteAbsolute('collectives.staticsitearchive.download', [
@@ -159,7 +159,7 @@ class StaticSiteGeneratorClient {
 			]),
 			'callback_status_url' => $this->getCallbackUrl($staticSite),
 			'title' => $title,
-			'render_options' => ['theme' => $theme],
+			'render_options' => ['layout' => $layout, 'theme' => $theme],
 		] + $this->getOrigin($staticSite);
 	}
 

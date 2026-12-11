@@ -348,6 +348,7 @@
                     "collectiveId",
                     "title",
                     "slug",
+                    "layout",
                     "theme",
                     "selectedPageIds",
                     "publishedUrl",
@@ -378,11 +379,24 @@
                     "slug": {
                         "type": "string"
                     },
-                    "theme": {
+                    "layout": {
                         "type": "string",
                         "enum": [
                             "wiki",
                             "topnav"
+                        ]
+                    },
+                    "theme": {
+                        "type": "string",
+                        "enum": [
+                            "greyscale",
+                            "blue",
+                            "red",
+                            "orange",
+                            "pink",
+                            "green",
+                            "rainbow",
+                            "high-contrast"
                         ]
                     },
                     "selectedPageIds": {
@@ -4020,11 +4034,17 @@
                                         "default": null,
                                         "description": "Slug of the static site (lowercase ASCII letters and numbers, separated by single hyphens), defaults to the slugified collective name"
                                     },
+                                    "layout": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "default": null,
+                                        "description": "Layout of the website (\"wiki\" page tree sidebar or \"topnav\" top navigation bar), defaults to \"wiki\""
+                                    },
                                     "theme": {
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Theme of the website (\"wiki\" page tree sidebar or \"topnav\" top navigation bar), defaults to \"wiki\""
+                                        "description": "Colors of the website (\"greyscale\", \"blue\", \"red\", \"orange\", \"pink\", \"green\", \"rainbow\" or \"high-contrast\"), defaults to \"greyscale\""
                                     }
                                 }
                             }
@@ -4135,7 +4155,7 @@
                         }
                     },
                     "400": {
-                        "description": "No pages selected, invalid title, slug or theme",
+                        "description": "No pages selected, invalid title, slug, layout or theme",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4252,7 +4272,7 @@
         "/ocs/v2.php/apps/collectives/api/v{apiVersion}/collectives/{collectiveId}/static-sites/{id}": {
             "put": {
                 "operationId": "static_site-update",
-                "summary": "Update title, page selection, slug and theme of a static site and publish it again",
+                "summary": "Update title, page selection, slug, layout and theme of a static site and publish it again",
                 "description": "Every call starts a new publication, even if nothing changed. The slug can only be changed until the static site got published.",
                 "tags": [
                     "static_site"
@@ -4294,11 +4314,17 @@
                                         "default": null,
                                         "description": "Slug of the static site (lowercase ASCII letters and numbers, separated by single hyphens), defaults to the current slug"
                                     },
+                                    "layout": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "default": null,
+                                        "description": "Layout of the website (\"wiki\" page tree sidebar or \"topnav\" top navigation bar), defaults to the current layout"
+                                    },
                                     "theme": {
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Theme of the website (\"wiki\" page tree sidebar or \"topnav\" top navigation bar), defaults to the current theme"
+                                        "description": "Colors of the website (\"greyscale\", \"blue\", \"red\", \"orange\", \"pink\", \"green\", \"rainbow\" or \"high-contrast\"), defaults to the current theme"
                                     }
                                 }
                             }
@@ -4419,7 +4445,7 @@
                         }
                     },
                     "400": {
-                        "description": "No pages selected, invalid title, slug or theme, slug of a published static site changed or publication started concurrently",
+                        "description": "No pages selected, invalid title, slug, layout or theme, slug of a published static site changed or publication started concurrently",
                         "content": {
                             "application/json": {
                                 "schema": {

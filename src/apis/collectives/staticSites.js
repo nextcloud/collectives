@@ -32,29 +32,31 @@ export function getStaticSites(collectiveId) {
  * @param {number[]} pageIds Ids of the pages to publish
  * @param {string} title Title of the static site
  * @param {string} slug Slug of the static site
- * @param {string} theme Theme of the website ("wiki" or "topnav")
+ * @param {string} layout Layout of the website ("wiki" or "topnav")
+ * @param {string} theme Colors of the website ("greyscale", "blue", "red", "orange", "pink", "green", "rainbow" or "high-contrast")
  */
-export function createStaticSite(collectiveId, pageIds, title, slug, theme) {
+export function createStaticSite(collectiveId, pageIds, title, slug, layout, theme) {
 	return axios.post(
 		staticSitesApiUrl(collectiveId),
-		{ pageIds, title, slug, theme },
+		{ pageIds, title, slug, layout, theme },
 	)
 }
 
 /**
- * Publish an existing static site again to update content, page-selection, title, slug and theme
+ * Publish an existing static site again to update content, page-selection, title, slug, layout and theme
  *
  * @param {number} collectiveId Id of the collective
  * @param {number} id Id of the static site
  * @param {number[]} pageIds Ids of the pages to publish
  * @param {string} title Title of the static site
  * @param {string} slug Slug of the static site, can only be changed until it got published
- * @param {string} theme Theme of the website ("wiki" or "topnav")
+ * @param {string} layout Layout of the website ("wiki" or "topnav")
+ * @param {string} theme Colors of the website ("greyscale", "blue", "red", "orange", "pink", "green", "rainbow" or "high-contrast")
  */
-export function updateStaticSite(collectiveId, id, pageIds, title, slug, theme) {
+export function updateStaticSite(collectiveId, id, pageIds, title, slug, layout, theme) {
 	return axios.put(
 		staticSitesApiUrl(collectiveId, id),
-		{ pageIds, title, slug, theme },
+		{ pageIds, title, slug, layout, theme },
 	)
 }
 
