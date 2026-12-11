@@ -42,7 +42,7 @@ SPDX-FileCopyrightText = "2021 Jörg Schmidt of Institut für Gebrauchsgrafik <i
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
-path = ["img/theme-preview-topnav.svg", "img/theme-preview-wiki.svg"]
+path = ["img/layout-preview-topnav.svg", "img/layout-preview-wiki.svg"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2020-2026 Nextcloud GmbH and Nextcloud contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

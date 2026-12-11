@@ -160,8 +160,13 @@ test.describe('Collective publish', () => {
 			// Wiki is preselected, switching to Menu bar must reach the backend as "topnav".
 			// The native radio itself is visually hidden, so its label card is clicked instead.
 			await expect(modal.getByRole('radio', { name: 'Wiki' })).toBeChecked()
-			await modal.locator('.theme-option').filter({ hasText: 'Menu bar' }).click()
+			await modal.locator('.layout-option').filter({ hasText: 'Menu bar' }).click()
 			await expect(modal.getByRole('radio', { name: 'Menu bar' })).toBeChecked()
+
+			// Greyscale is preselected, the chosen theme must reach the backend as well
+			await expect(modal.getByRole('radio', { name: 'Greyscale' })).toBeChecked()
+			await modal.getByTitle('Blue', { exact: true }).click()
+			await expect(modal.getByRole('radio', { name: 'Blue' })).toBeChecked()
 
 			// All pages are pre-selected; click publish
 			await submitButton.click()
@@ -172,7 +177,8 @@ test.describe('Collective publish', () => {
 			expect(response!.status()).toBe(200)
 			const responseData = (await response!.json()).ocs.data
 			expect(responseData.status).toBe('provided')
-			expect(responseData.theme).toBe('topnav')
+			expect(responseData.layout).toBe('topnav')
+			expect(responseData.theme).toBe('blue')
 
 			// The website list shows the website being published
 			await expect(getToast(page, 'success', 'Website publishing started')).toBeVisible()
@@ -439,7 +445,8 @@ test.describe('Collective publish', () => {
 			id: 1,
 			title: 'Outdated website',
 			slug: 'outdated-website',
-			theme: 'topnav',
+			layout: 'topnav',
+			theme: 'rainbow',
 			selectedPageIds: [rootPageId, deletedPageId],
 			publishedSelectedPageIds: [rootPageId, deletedPageId],
 			publishedUrl: 'https://example.org/outdated-website',
@@ -480,7 +487,7 @@ test.describe('Collective publish', () => {
 		await expect(review).toHaveCount(0)
 		await expect(getToast(page, 'success', 'Website publishing started')).toBeVisible()
 		// The website is published again with its settings, without the deleted page
-		expect(sentBody).toEqual({ pageIds: [rootPageId], title: staticSite.title, slug: staticSite.slug, theme: staticSite.theme })
+		expect(sentBody).toEqual({ pageIds: [rootPageId], title: staticSite.title, slug: staticSite.slug, layout: staticSite.layout, theme: staticSite.theme })
 	})
 
 	test('retries publishing a website whose first publication failed after reviewing its pages', async ({ collective, navigation, page, user }) => {
@@ -534,7 +541,8 @@ test.describe('Collective publish', () => {
 			id: 1,
 			title: 'New website title',
 			slug: 'published-website',
-			theme: 'wiki',
+			layout: 'wiki',
+			theme: 'green',
 			selectedPageIds: [rootPageId, childPage.data.id],
 			publishedTitle: 'Published website',
 			publishedSelectedPageIds: [rootPageId],
@@ -551,7 +559,7 @@ test.describe('Collective publish', () => {
 			}
 			await route.fulfill({ json: ocsResponse([staticSite]) })
 		})
-		let sentBody: { pageIds: number[], title: string, slug: string, theme: string } | null = null
+		let sentBody: { pageIds: number[], title: string, slug: string, layout: string, theme: string } | null = null
 		await page.route(`**/static-sites/${staticSite.id}`, async (route) => {
 			if (route.request().method() !== 'PUT') {
 				return route.fallback()
@@ -574,7 +582,8 @@ test.describe('Collective publish', () => {
 		await expect(getToast(page, 'success', 'Website publishing started')).toBeVisible()
 		expect(sentBody).not.toBeNull()
 		expect(sentBody!.title).toBe('New website title')
-		expect(sentBody!.theme).toBe('wiki')
+		expect(sentBody!.layout).toBe('wiki')
+		expect(sentBody!.theme).toBe('green')
 		expect(sentBody!.pageIds).toEqual(expect.arrayContaining([rootPageId, childPage.data.id]))
 		expect(sentBody!.pageIds).toHaveLength(2)
 	})
