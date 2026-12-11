@@ -15,6 +15,7 @@ OC.L10N.register(
     "You are not allowed to share %s" : "Ez zaude %s elkarbanatzeko baimendua",
     "You are not allowed to edit %s" : "Ez duzu %s editatzeko baimenik",
     "Share not found for user" : "Ez da partekatu erabiltzailearentzat",
+    "@-mentions only" : "@-aipamenak soilik",
     "Off" : "Off",
     "Extra action" : "Ekintza gehigarria",
     "Could not leave the collective. {errorMessage}" : "Ezin izan da kolektiboa utzi. {errorMessage}",
