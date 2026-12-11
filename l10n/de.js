@@ -351,7 +351,7 @@ OC.L10N.register(
     "Earlier version" : "Frühere Version",
     "Later version" : "Spätere Version",
     "Compare" : "Vergleichen",
-    "You" : "Dir",
+    "You" : "Du",
     "Actions for versions from {versionHumanExplicitDate}" : "Aktionen für Versionen von {versionHumanExplicitDate}",
     "Name this version" : "Diese Version benennen",
     "Edit version name" : "Versionsnamen bearbeiten",
