@@ -55,6 +55,7 @@
 					v-else
 					v-model:title="title"
 					v-model:slug="slug"
+					v-model:layout="layout"
 					v-model:theme="theme"
 					:slugReadOnly="isSlugReadOnly"
 					:slugTaken="isSlugTaken" />
@@ -128,8 +129,9 @@ import PublishWebsiteList from './PublishWebsiteList.vue'
 import { usePagesStore } from '../../stores/pages.js'
 import { useStaticSitesStore } from '../../stores/staticSites.js'
 import displayError from '../../util/displayError.js'
+import { LAYOUT_WIKI } from '../../util/staticSiteLayout.js'
 import { isValidSlug } from '../../util/staticSiteSlug.js'
-import { THEME_WIKI } from '../../util/staticSiteTheme.js'
+import { THEME_GREYSCALE } from '../../util/staticSiteTheme.js'
 import { isValidTitle } from '../../util/staticSiteTitle.js'
 
 export default {
@@ -183,7 +185,8 @@ export default {
 			takenSlugs: [],
 			title: this.collective.name,
 			slug: '',
-			theme: THEME_WIKI,
+			layout: LAYOUT_WIKI,
+			theme: THEME_GREYSCALE,
 		}
 	},
 
@@ -223,7 +226,7 @@ export default {
 		},
 
 		formValues() {
-			return JSON.stringify([this.title, this.slug, this.theme, [...this.selectedPageIds].sort()])
+			return JSON.stringify([this.title, this.slug, this.layout, this.theme, [...this.selectedPageIds].sort()])
 		},
 
 		hasUnsavedChanges() {
@@ -358,6 +361,7 @@ export default {
 			this.selectedStaticSiteId = staticSite.id
 			this.title = staticSite.title
 			this.slug = staticSite.slug
+			this.layout = staticSite.layout
 			this.theme = staticSite.theme
 			// Pages may have been deleted or moved since the last publication:
 			// drop deleted ones and add ancestor pages of the remaining ones
@@ -382,7 +386,8 @@ export default {
 			this.selectedStaticSiteId = null
 			this.title = this.collective.name
 			this.slug = ''
-			this.theme = THEME_WIKI
+			this.layout = LAYOUT_WIKI
+			this.theme = THEME_GREYSCALE
 			this.selectedPageIds = new Set(this.allPageIds)
 		},
 
@@ -403,6 +408,7 @@ export default {
 				pageIds: Array.from(this.selectedPageIds),
 				title: this.title.trim(),
 				slug,
+				layout: this.layout,
 				theme: this.theme,
 			})
 				.then(() => {

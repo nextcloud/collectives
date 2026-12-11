@@ -154,7 +154,7 @@ class StaticSiteServiceTest extends TestCase {
 		$staticSite = $this->makeStaticSite(StaticSite::STATUS_PENDING);
 		$this->staticSiteMapper->expects($this->once())
 			->method('create')
-			->with($this->collectiveId, $pageIds, 'My Collective', 'my-collective', $this->userId, StaticSite::THEME_WIKI)
+			->with($this->collectiveId, $pageIds, 'My Collective', 'my-collective', $this->userId, StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE)
 			->willReturn($staticSite);
 
 		$files = ['Readme.md' => $this->makeFileWithSize(1)];
@@ -170,7 +170,7 @@ class StaticSiteServiceTest extends TestCase {
 			->with($this->staticSiteId, $this->buildId);
 		$this->generatorClient->expects($this->once())
 			->method('create')
-			->with($staticSite, 'My Collective', StaticSite::THEME_WIKI);
+			->with($staticSite, 'My Collective', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE);
 
 		$provided = $this->makeStaticSite(StaticSite::STATUS_PROVIDED);
 		$this->staticSiteMapper->expects($this->once())
@@ -272,7 +272,7 @@ class StaticSiteServiceTest extends TestCase {
 
 		$this->staticSiteMapper->expects($this->once())
 			->method('create')
-			->with($this->collectiveId, [3, 2, 1], 'My Collective', 'my-collective', $this->userId, StaticSite::THEME_WIKI)
+			->with($this->collectiveId, [3, 2, 1], 'My Collective', 'my-collective', $this->userId, StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE)
 			->willReturn($this->makeStaticSite(StaticSite::STATUS_PENDING));
 
 		// Only the deepest subpage was explicitly selected
@@ -290,7 +290,7 @@ class StaticSiteServiceTest extends TestCase {
 
 		$this->staticSiteMapper->expects($this->once())
 			->method('create')
-			->with($this->collectiveId, [3, 2, 1], 'My Collective', 'my-collective', $this->userId, StaticSite::THEME_WIKI)
+			->with($this->collectiveId, [3, 2, 1], 'My Collective', 'my-collective', $this->userId, StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE)
 			->willReturn($this->makeStaticSite(StaticSite::STATUS_PENDING));
 
 		// The root page is selected after its grandchild, which already pulled it in
@@ -329,15 +329,15 @@ class StaticSiteServiceTest extends TestCase {
 		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
 	}
 
-	public function testPublishUsesGivenTitleSlugAndTheme(): void {
+	public function testPublishUsesGivenTitleSlugLayoutAndTheme(): void {
 		$this->expectValidCollectiveWithPages();
 
 		$this->staticSiteMapper->expects($this->once())
 			->method('create')
-			->with($this->collectiveId, [1], 'Our Site', 'our-site-2026', $this->userId, StaticSite::THEME_TOPNAV)
+			->with($this->collectiveId, [1], 'Our Site', 'our-site-2026', $this->userId, StaticSite::LAYOUT_TOPNAV, StaticSite::THEME_BLUE)
 			->willReturn($this->makeStaticSite(StaticSite::STATUS_PENDING));
 
-		$this->service->create($this->collectiveId, [1], $this->userId, '  Our Site ', 'our-site-2026', StaticSite::THEME_TOPNAV);
+		$this->service->create($this->collectiveId, [1], $this->userId, '  Our Site ', 'our-site-2026', StaticSite::LAYOUT_TOPNAV, StaticSite::THEME_BLUE);
 	}
 
 	public function testPublishDefaultSlugIsTruncated(): void {
@@ -346,7 +346,7 @@ class StaticSiteServiceTest extends TestCase {
 
 		$this->staticSiteMapper->expects($this->once())
 			->method('create')
-			->with($this->collectiveId, [1], $name, str_repeat('a', 64), $this->userId, StaticSite::THEME_WIKI)
+			->with($this->collectiveId, [1], $name, str_repeat('a', 64), $this->userId, StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE)
 			->willReturn($this->makeStaticSite(StaticSite::STATUS_PENDING));
 
 		$this->service->create($this->collectiveId, [1], $this->userId);
@@ -399,11 +399,32 @@ class StaticSiteServiceTest extends TestCase {
 		$this->service->create($this->collectiveId, [1], $this->userId, null, $slug);
 	}
 
-	public static function invalidThemeProvider(): array {
+	public static function invalidLayoutProvider(): array {
 		return [
 			'empty' => [''],
 			'unknown' => ['topbar'],
 			'uppercase' => ['Wiki'],
+		];
+	}
+
+	/**
+	 * @dataProvider invalidLayoutProvider
+	 */
+	public function testPublishRejectsInvalidLayout(string $layout): void {
+		$this->expectValidCollectiveWithPages();
+
+		$this->expectException(UnprocessableEntityException::class);
+		$this->staticSiteMapper->expects($this->never())->method('create');
+
+		$this->service->create($this->collectiveId, [1], $this->userId, null, null, $layout);
+	}
+
+	public static function invalidThemeProvider(): array {
+		return [
+			'empty' => [''],
+			'unknown' => ['turquoise'],
+			'uppercase' => ['Blue'],
+			'layout' => ['wiki'],
 		];
 	}
 
@@ -416,7 +437,7 @@ class StaticSiteServiceTest extends TestCase {
 		$this->expectException(UnprocessableEntityException::class);
 		$this->staticSiteMapper->expects($this->never())->method('create');
 
-		$this->service->create($this->collectiveId, [1], $this->userId, null, null, $theme);
+		$this->service->create($this->collectiveId, [1], $this->userId, null, null, null, $theme);
 	}
 
 	public function testPublishThrowsWhenSlugAlreadyTaken(): void {
@@ -464,14 +485,14 @@ class StaticSiteServiceTest extends TestCase {
 			->willReturn($staticSite);
 		$this->staticSiteMapper->expects($this->once())
 			->method('startBuild')
-			->with($staticSite, $this->isNewBuildId(), 'New Title', StaticSite::THEME_WIKI, [1])
+			->with($staticSite, $this->isNewBuildId(), 'New Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE, [1])
 			->willReturn(true);
 		$this->archiver->expects($this->once())
 			->method('store')
 			->with($this->staticSiteId, $this->isNewBuildId());
 		$this->generatorClient->expects($this->once())
 			->method('create')
-			->with($this->callback(fn (StaticSite $built): bool => $built->getId() === 7 && $built->getBuildId() !== $this->buildId), 'New Title', StaticSite::THEME_WIKI);
+			->with($this->callback(fn (StaticSite $built): bool => $built->getId() === 7 && $built->getBuildId() !== $this->buildId), 'New Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE);
 
 		$provided = $this->makeStaticSite(StaticSite::STATUS_PROVIDED);
 		$this->staticSiteMapper->expects($this->once())
@@ -494,7 +515,7 @@ class StaticSiteServiceTest extends TestCase {
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
 		$this->staticSiteMapper->method('startBuild')->willReturn(true);
 
-		$this->generatorClient->expects($this->once())->method('update')->with($staticSite, 'Title', StaticSite::THEME_WIKI);
+		$this->generatorClient->expects($this->once())->method('update')->with($staticSite, 'Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE);
 		$this->generatorClient->expects($this->never())->method('create');
 
 		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId);
@@ -506,7 +527,7 @@ class StaticSiteServiceTest extends TestCase {
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
 		$this->staticSiteMapper->method('startBuild')->willReturn(true);
 
-		$this->generatorClient->expects($this->once())->method('create')->with($staticSite, 'Title', StaticSite::THEME_WIKI);
+		$this->generatorClient->expects($this->once())->method('create')->with($staticSite, 'Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE);
 		$this->generatorClient->expects($this->never())->method('update');
 
 		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId);
@@ -688,11 +709,11 @@ class StaticSiteServiceTest extends TestCase {
 
 		$this->staticSiteMapper->expects($this->once())
 			->method('startBuild')
-			->with($staticSite, $this->isNewBuildId(), 'Title', StaticSite::THEME_WIKI, [1], 'new-slug')
+			->with($staticSite, $this->isNewBuildId(), 'Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE, [1], 'new-slug')
 			->willReturn(true);
 		$this->generatorClient->expects($this->once())
 			->method('create')
-			->with($this->callback(fn (StaticSite $built): bool => $built->getSlug() === 'new-slug'), 'Title', StaticSite::THEME_WIKI);
+			->with($this->callback(fn (StaticSite $built): bool => $built->getSlug() === 'new-slug'), 'Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE);
 
 		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, 'new-slug');
 	}
@@ -705,7 +726,7 @@ class StaticSiteServiceTest extends TestCase {
 
 		$this->staticSiteMapper->expects($this->once())
 			->method('startBuild')
-			->with($staticSite, $this->isNewBuildId(), 'Title', StaticSite::THEME_WIKI, [1], null)
+			->with($staticSite, $this->isNewBuildId(), 'Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_GREYSCALE, [1], null)
 			->willReturn(true);
 
 		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, 'my-collective');
@@ -723,6 +744,34 @@ class StaticSiteServiceTest extends TestCase {
 		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, 'new-slug');
 	}
 
+	public function testUpdateChangesLayoutOfPublishedStaticSite(): void {
+		$this->expectValidCollectiveWithPages();
+		$staticSite = $this->makeStaticSite(StaticSite::STATUS_PUBLISHED);
+		$staticSite->setPublishedUrl('https://example.org/my-collective/');
+		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
+		$this->staticSiteMapper->method('startBuild')->willReturn(true);
+
+		$this->generatorClient->expects($this->once())
+			->method('update')
+			->with($staticSite, 'Title', StaticSite::LAYOUT_TOPNAV, StaticSite::THEME_GREYSCALE);
+
+		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, null, StaticSite::LAYOUT_TOPNAV);
+	}
+
+	public function testUpdateKeepsCurrentLayoutIfNoneGiven(): void {
+		$this->expectValidCollectiveWithPages();
+		$staticSite = $this->makeStaticSite(StaticSite::STATUS_FAILED);
+		$staticSite->setLayout(StaticSite::LAYOUT_TOPNAV);
+		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
+		$this->staticSiteMapper->method('startBuild')->willReturn(true);
+
+		$this->generatorClient->expects($this->once())
+			->method('create')
+			->with($staticSite, 'Title', StaticSite::LAYOUT_TOPNAV, StaticSite::THEME_GREYSCALE);
+
+		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId);
+	}
+
 	public function testUpdateChangesThemeOfPublishedStaticSite(): void {
 		$this->expectValidCollectiveWithPages();
 		$staticSite = $this->makeStaticSite(StaticSite::STATUS_PUBLISHED);
@@ -732,21 +781,21 @@ class StaticSiteServiceTest extends TestCase {
 
 		$this->generatorClient->expects($this->once())
 			->method('update')
-			->with($staticSite, 'Title', StaticSite::THEME_TOPNAV);
+			->with($staticSite, 'Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_RAINBOW);
 
-		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, null, StaticSite::THEME_TOPNAV);
+		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, null, null, StaticSite::THEME_RAINBOW);
 	}
 
 	public function testUpdateKeepsCurrentThemeIfNoneGiven(): void {
 		$this->expectValidCollectiveWithPages();
 		$staticSite = $this->makeStaticSite(StaticSite::STATUS_FAILED);
-		$staticSite->setTheme(StaticSite::THEME_TOPNAV);
+		$staticSite->setTheme(StaticSite::THEME_BLUE);
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
 		$this->staticSiteMapper->method('startBuild')->willReturn(true);
 
 		$this->generatorClient->expects($this->once())
 			->method('create')
-			->with($staticSite, 'Title', StaticSite::THEME_TOPNAV);
+			->with($staticSite, 'Title', StaticSite::LAYOUT_WIKI, StaticSite::THEME_BLUE);
 
 		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId);
 	}
@@ -761,7 +810,20 @@ class StaticSiteServiceTest extends TestCase {
 		$this->expectException(UnprocessableEntityException::class);
 		$this->staticSiteMapper->expects($this->never())->method('startBuild');
 
-		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, null, $theme);
+		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, null, null, $theme);
+	}
+
+	/**
+	 * @dataProvider invalidLayoutProvider
+	 */
+	public function testUpdateRejectsInvalidLayout(string $layout): void {
+		$this->expectValidCollectiveWithPages();
+		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($this->makeStaticSite(StaticSite::STATUS_FAILED));
+
+		$this->expectException(UnprocessableEntityException::class);
+		$this->staticSiteMapper->expects($this->never())->method('startBuild');
+
+		$this->service->update($this->collectiveId, 7, [1], 'Title', $this->userId, null, $layout);
 	}
 
 	/**
