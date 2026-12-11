@@ -46,13 +46,15 @@ namespace OCA\Collectives;
  *     label: string,
  * }
  *
- * // Keep the theme literal below in sync with StaticSite::ALLOWED_THEMES and src/util/staticSiteTheme.js
+ * // Keep the layout and theme literals below in sync with StaticSite::ALLOWED_LAYOUTS/ALLOWED_THEMES,
+ * // src/util/staticSiteLayout.js and src/util/staticSiteTheme.js
  * @psalm-type CollectivesStaticSite = array{
  *     id: int,
  *     collectiveId: int,
  *     title: string,
  *     slug: string,
- *     theme: 'wiki'|'topnav',
+ *     layout: 'wiki'|'topnav',
+ *     theme: 'greyscale'|'blue'|'red'|'orange'|'pink'|'green'|'rainbow'|'high-contrast',
  *     selectedPageIds: list<int>,
  *     publishedUrl: ?string,
  *     status: string,

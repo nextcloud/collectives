@@ -475,9 +475,9 @@ describe('static site publication', () => {
 		vi.mocked(api.createStaticSite).mockResolvedValue({ data: { ocs: { data: staticSite({ id: 3 }) } } })
 		const store = useStaticSitesStore()
 
-		const created = await store.publishStaticSite(collective, { id: null, pageIds: [1, 2], title: 'Website', slug: 'website', theme: 'wiki' })
+		const created = await store.publishStaticSite(collective, { id: null, pageIds: [1, 2], title: 'Website', slug: 'website', layout: 'wiki', theme: 'greyscale' })
 
-		expect(api.createStaticSite).toHaveBeenCalledWith(1, [1, 2], 'Website', 'website', 'wiki')
+		expect(api.createStaticSite).toHaveBeenCalledWith(1, [1, 2], 'Website', 'website', 'wiki', 'greyscale')
 		expect(created.id).toBe(3)
 		expect(showSuccess).toHaveBeenCalledWith('Website publishing started')
 		expect(store.watchedRequests[3].operation).toBe('publish')
@@ -487,9 +487,9 @@ describe('static site publication', () => {
 		vi.mocked(api.updateStaticSite).mockResolvedValue({ data: { ocs: { data: staticSite() } } })
 		const store = useStaticSitesStore()
 
-		await store.publishStaticSite(collective, { id: 1, pageIds: [1], title: 'Website', slug: 'website', theme: 'topnav' })
+		await store.publishStaticSite(collective, { id: 1, pageIds: [1], title: 'Website', slug: 'website', layout: 'topnav', theme: 'blue' })
 
-		expect(api.updateStaticSite).toHaveBeenCalledWith(1, 1, [1], 'Website', 'website', 'topnav')
+		expect(api.updateStaticSite).toHaveBeenCalledWith(1, 1, [1], 'Website', 'website', 'topnav', 'blue')
 		expect(api.createStaticSite).not.toHaveBeenCalled()
 		expect(store.watchedRequests[1].operation).toBe('publish')
 	})
@@ -498,7 +498,7 @@ describe('static site publication', () => {
 		vi.mocked(api.updateStaticSite).mockRejectedValue(new Error('request failed'))
 		const store = useStaticSitesStore()
 
-		await expect(store.publishStaticSite(collective, { id: 1, pageIds: [1], title: 'Website', slug: 'website', theme: 'topnav' })).rejects.toThrow('request failed')
+		await expect(store.publishStaticSite(collective, { id: 1, pageIds: [1], title: 'Website', slug: 'website', layout: 'topnav', theme: 'blue' })).rejects.toThrow('request failed')
 
 		expect(showSuccess).not.toHaveBeenCalled()
 		expect(store.watchedRequests).toEqual({})

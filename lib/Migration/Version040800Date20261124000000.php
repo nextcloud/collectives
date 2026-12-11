@@ -29,11 +29,11 @@ class Version040800Date20261124000000 extends SimpleMigrationStep {
 			return null;
 		}
 
+		// The column held the website layout back then, Version040800Date20261211000000 moves that
+		// to the `layout` column and repurposes this one for the colors of the website.
 		$table->addColumn('theme', Types::STRING, [
 			'notnull' => true,
 			'length' => 32,
-			// Keep in sync with OCA\Collectives\Db\StaticSite::THEME_WIKI — migrations must not
-			// depend on live entity classes, which can change independently of past migrations.
 			'default' => 'wiki',
 		]);
 

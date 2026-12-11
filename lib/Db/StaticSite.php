@@ -30,6 +30,8 @@ use UnexpectedValueException;
  * @method void setTitle(string $value)
  * @method string getSlug()
  * @method void setSlug(string $value)
+ * @method string getLayout()
+ * @method void setLayout(string $value)
  * @method string getTheme()
  * @method void setTheme(string $value)
  * @method string getSelectedPages()
@@ -68,10 +70,31 @@ class StaticSite extends Entity implements JsonSerializable {
 	public const STATUS_DELETING = 'deleting';
 
 	// Rendering of the website by the publish service: a page tree sidebar or a top navigation bar.
+	// Keep in sync with the layout literal in ResponseDefinitions.php and src/util/staticSiteLayout.js
+	public const LAYOUT_WIKI = 'wiki';
+	public const LAYOUT_TOPNAV = 'topnav';
+	public const ALLOWED_LAYOUTS = [self::LAYOUT_WIKI, self::LAYOUT_TOPNAV];
+
+	// Colors used by the publish service for links, the active page and the menu bar.
 	// Keep in sync with the theme literal in ResponseDefinitions.php and src/util/staticSiteTheme.js
-	public const THEME_WIKI = 'wiki';
-	public const THEME_TOPNAV = 'topnav';
-	public const ALLOWED_THEMES = [self::THEME_WIKI, self::THEME_TOPNAV];
+	public const THEME_GREYSCALE = 'greyscale';
+	public const THEME_BLUE = 'blue';
+	public const THEME_RED = 'red';
+	public const THEME_ORANGE = 'orange';
+	public const THEME_PINK = 'pink';
+	public const THEME_GREEN = 'green';
+	public const THEME_RAINBOW = 'rainbow';
+	public const THEME_HIGH_CONTRAST = 'high-contrast';
+	public const ALLOWED_THEMES = [
+		self::THEME_GREYSCALE,
+		self::THEME_BLUE,
+		self::THEME_RED,
+		self::THEME_ORANGE,
+		self::THEME_PINK,
+		self::THEME_GREEN,
+		self::THEME_RAINBOW,
+		self::THEME_HIGH_CONTRAST,
+	];
 
 	// Reasons for status failed, translated by the frontend
 	public const ERROR_GENERATOR_UNAVAILABLE = 'generator_unavailable';
@@ -96,7 +119,8 @@ class StaticSite extends Entity implements JsonSerializable {
 	protected ?string $staticSiteId = null;
 	protected ?string $title = null;
 	protected ?string $slug = null;
-	protected string $theme = self::THEME_WIKI;
+	protected string $layout = self::LAYOUT_WIKI;
+	protected string $theme = self::THEME_GREYSCALE;
 	protected ?string $selectedPages = null;
 	protected ?string $publishedUrl = null;
 	protected string $status = self::STATUS_PENDING;
@@ -208,6 +232,7 @@ class StaticSite extends Entity implements JsonSerializable {
 			'collectiveId' => $this->collectiveId,
 			'title' => $this->title,
 			'slug' => $this->slug,
+			'layout' => $this->layout,
 			'theme' => $this->theme,
 			'selectedPageIds' => $this->getSelectedPageIds(),
 			'publishedUrl' => $this->publishedUrl,

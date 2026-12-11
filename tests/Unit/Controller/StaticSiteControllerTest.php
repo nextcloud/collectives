@@ -88,13 +88,13 @@ class StaticSiteControllerTest extends TestCase {
 		}
 	}
 
-	public function testUpdatePassesSlugAndTheme(): void {
+	public function testUpdatePassesSlugLayoutAndTheme(): void {
 		$staticSite = new StaticSite();
 		$this->staticSiteService->method('update')
-			->with(42, 7, [1], 'Title', 'jane', 'slug', 'topnav')
+			->with(42, 7, [1], 'Title', 'jane', 'slug', 'topnav', 'blue')
 			->willReturn($staticSite);
 
-		$this->assertSame($staticSite, $this->controller->update(42, 7, [1], 'Title', 'slug', 'topnav')->getData());
+		$this->assertSame($staticSite, $this->controller->update(42, 7, [1], 'Title', 'slug', 'topnav', 'blue')->getData());
 	}
 
 	public function testUpdateReturnsConflictIfSlugIsTaken(): void {

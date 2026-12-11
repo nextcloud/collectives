@@ -196,6 +196,7 @@ export default {
 					pageIds: this.pageIdsToPublish,
 					title: this.staticSite.title,
 					slug: this.staticSite.slug,
+					layout: this.staticSite.layout,
 					theme: this.staticSite.theme,
 				})
 			} catch (e) {
