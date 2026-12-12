@@ -76,6 +76,7 @@ to structure shared knowledge and cultivate trust.
 		<command>OCA\Collectives\Command\ImportMarkdownDirectory</command>
 		<command>OCA\Collectives\Command\IndexCollectives</command>
 		<command>OCA\Collectives\Command\PageTrashCleanup</command>
+		<command>OCA\Collectives\Command\PageTrashRestore</command>
 		<command>OCA\Collectives\Command\PurgeObsoletePages</command>
 		<command>OCA\Collectives\Command\PurgeOrphanedCollectives</command>
 	</commands>
