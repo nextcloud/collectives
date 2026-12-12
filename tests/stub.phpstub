@@ -951,3 +951,21 @@ namespace OCA\Text\Event {
 		public function getNotification(): INotification
 	}
 }
+
+namespace OCP\Teams {
+	class TeamFolder {}
+
+	interface ITeamOwnedResourceProvider extends ITeamResourceProvider {
+		/**
+		 * @return list<TeamResource>
+		 * @since 36.0.0
+		 */
+		public function getOwnedByTeam(string $teamId, string $userId, bool $isAdmin, ?TeamFolder $folder): array;
+
+		/** @since 36.0.0 */
+		public function canCreateResource(string $teamId, string $userId, bool $isAdmin, ?TeamFolder $folder): bool;
+
+		/** @since 36.0.0 */
+		public function createResource(string $teamId, string $teamName, string $userId, bool $isAdmin, ?TeamFolder $folder): string;
+	}
+}

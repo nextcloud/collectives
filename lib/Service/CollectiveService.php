@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Collectives\Service;
 
+use OCA\Circles\Model\Circle;
 use OCA\Circles\Model\Member;
 use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\CollectiveMapper;
@@ -160,6 +161,7 @@ class CollectiveService extends CollectiveServiceBase {
 	}
 
 	/**
+	 * @param ?string $teamId Existing team to attach the collective to
 	 * @throws CircleExistsException
 	 * @throws MissingDependencyException
 	 * @throws NotFoundException
@@ -169,35 +171,53 @@ class CollectiveService extends CollectiveServiceBase {
 	public function createCollective(string $userId,
 		string $userLang,
 		string $name,
-		?string $emoji = null): array {
-		$safeName = $this->nodeHelper->sanitiseFilename($name);
-
-		if ($safeName === '') {
-			throw new UnprocessableEntityException('Empty collective name is not allowed');
-		}
-
-		// Create a new team
+		?string $emoji = null,
+		?string $teamId = null): array {
 		$message = '';
-		try {
-			$circle = $this->circleHelper->createCircle($safeName, $userId);
-		} catch (CircleExistsException $e) {
-			$circle = $this->circleHelper->findCircle($safeName, $userId, Member::LEVEL_ADMIN);
-			if ($circle === null) {
-				// We don't have admin access to the team
-				throw $e;
+		if ($teamId !== null) {
+			if (!$this->circleHelper->isAdmin($teamId, $userId)) {
+				throw new NotPermittedException('Team administration required');
 			}
-			$this->circleHelper->flagCircleAsAppManaged($circle->getSingleId());
-			$message = $this->l10n->t(
-				'Created collective "%s" for existing team.',
-				[$safeName]
-			);
+			$circle = $this->circleHelper->getCircle($teamId, $userId);
+			$name = $circle->getSanitizedName();
+		} else {
+			$safeName = $this->nodeHelper->sanitiseFilename($name);
+
+			if ($safeName === '') {
+				throw new UnprocessableEntityException('Empty collective name is not allowed');
+			}
+
+			// Create a new team
+			try {
+				$circle = $this->circleHelper->createCircle($safeName, $userId);
+			} catch (CircleExistsException $e) {
+				$circle = $this->circleHelper->findCircle($safeName, $userId, Member::LEVEL_ADMIN);
+				if ($circle === null) {
+					// We don't have admin access to the team
+					throw $e;
+				}
+				$this->circleHelper->flagCircleAsAppManaged($circle->getSingleId());
+				$message = $this->l10n->t(
+					'Created collective "%s" for existing team.',
+					[$safeName]
+				);
+			}
 		}
 
-		if ($this->collectiveMapper->findByCircleId($circle->getSingleId(), true) !== null) {
-			// There's already a collective with that name.
+		$circleId = $teamId ?? $circle->getSingleId();
+		if ($this->collectiveMapper->findByCircleId($circleId, true) !== null) {
+			// There's already a collective for this team.
 			throw new UnprocessableEntityException('Collective already exists.');
 		}
 
+		if ($teamId !== null) {
+			$this->circleHelper->flagCircleAsAppManaged($teamId);
+		}
+
+		return [$this->initializeCollective($circle, $userId, $userLang, $name, $emoji), $message];
+	}
+
+	private function initializeCollective(Circle $circle, string $userId, string $userLang, string $name, ?string $emoji): Collective {
 		// Invalidate mountpoint cache as we changed list of collectives
 		if (class_exists(InvalidateMountCacheEvent::class)) {
 			$this->eventDispatcher->dispatchTyped(new InvalidateMountCacheEvent(null));
@@ -244,7 +264,7 @@ class CollectiveService extends CollectiveServiceBase {
 			throw new NotFoundException($e->getMessage(), 0, $e);
 		}
 
-		return [$collective, $message];
+		return $collective;
 	}
 
 	/**
