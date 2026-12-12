@@ -77,7 +77,7 @@ class PageLinkMapper {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete(self::TABLE_NAME)
 			->where($qb->expr()->eq('page_id', $qb->createNamedParameter($pageId)))
-			->andWhere($qb->expr()->in('linked_page_id', $qb->createNamedParameter($linkedPageIds)));
+			->andWhere($qb->expr()->in('linked_page_id', $qb->createNamedParameter(array_values($linkedPageIds), IQueryBuilder::PARAM_INT_ARRAY)));
 		$qb->executeStatement();
 	}
 
