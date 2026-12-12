@@ -31,6 +31,7 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Mount\IMountPoint;
 use OCP\Files\NotFoundException as FilesNotFoundException;
+use OCP\IDateTimeZone;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
@@ -68,9 +69,9 @@ class PageServiceTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->collectiveFolder = $this->getMockBuilder(Folder::class)
-			->disableOriginalConstructor()
-			->getMock();
+		$this->collectivefolder = $this->getmockbuilder(folder::class)
+			->disableoriginalconstructor()
+			->getmock();
 
 		$userFolder = $this->getMockBuilder(Folder::class)
 			->disableOriginalConstructor()
@@ -95,6 +96,7 @@ class PageServiceTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
+		$dateTimeZone = $this->createMock(IDateTimeZone::class);	
 		$slug = new UnicodeString('free-123');
 		$slugger = $this->createMock(SluggerInterface::class);
 		$slugger->method('slug')->willReturn($slug);
@@ -130,6 +132,7 @@ class PageServiceTest extends TestCase {
 			$pageLinkMapper,
 			$pageInfoTreeBuilderFactory,
 			$notificationService,
+			$dateTimeZone,
 		);
 	}
 

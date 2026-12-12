@@ -12,6 +12,8 @@ namespace OCA\Collectives\Fs;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Exception\CommonMarkException;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Node\Inline\Text;
@@ -220,5 +222,49 @@ class MarkdownHelper {
 			}
 		}
 		return implode("\n", $result);
+	}
+	public static function processPlaceholders(string $content, array $vars): string {
+		$search = [];
+		$replace = [];
+
+		foreach ($vars as $key => $value) {
+			if (stripos($content, '{{' . $key . '}}') !== false) {
+				$search[] = '{{' . $key . '}}';
+				$replace[] = (string)$value;
+			}
+		}
+
+		if ($search === []) {
+			return $content;
+		}
+
+		$skipLines = [];
+		$walker = self::getDocumentWalker($content);
+		while ($event = $walker->next()) {
+			if (!$event->isEntering()) {
+				continue;
+			}
+			$node = $event->getNode();
+			if ($node instanceof FencedCode || $node instanceof IndentedCode) {
+				$start = $node->getStartLine();
+				$end = $node->getEndLine();
+				if ($start === null || $end === null) {
+					continue;
+				}
+				for ($line = $start; $line <= $end; $line++) {
+					$skipLines[$line] = true;
+				}
+			}
+		}
+
+		$lines = explode("\n", $content);
+		foreach ($lines as $index => $line) {
+			if (isset($skipLines[$index + 1])) {
+				continue;
+			}
+			$lines[$index] = str_ireplace($search, $replace, $line);
+		}
+
+		return implode("\n", $lines);
 	}
 }
