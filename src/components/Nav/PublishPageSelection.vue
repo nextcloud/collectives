@@ -109,7 +109,7 @@ export default {
 			'pageAncestorIdsForCollective',
 			'pagesForCollective',
 			'pagesTreeWalkForCollective',
-			'visibleSubpagesForCollective',
+			'sortedSubpagesForCollective',
 		]),
 
 		allPageIds() {
@@ -129,7 +129,7 @@ export default {
 			if (!this.rootPage) {
 				return []
 			}
-			const pages = this.visibleSubpagesForCollective(this.collective, this.rootPage.id)
+			const pages = this.sortedSubpagesForCollective(this.collective, this.rootPage.id)
 			return this.filteredPageIds
 				? pages.filter((page) => this.filteredPageIds.has(page.id))
 				: pages
