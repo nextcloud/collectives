@@ -44,13 +44,14 @@ export const useStaticSitesStore = defineStore('staticSites', {
 		 * @param {number[]} settings.pageIds IDs of the pages to publish
 		 * @param {string} settings.title Title of the static site
 		 * @param {string} settings.slug Slug of the static site
-		 * @param {string} settings.theme Theme of the static site
+		 * @param {string} settings.layout Layout of the static site
+		 * @param {string} settings.theme Colors of the static site
 		 * @return {Promise<object>} static site being published
 		 */
-		async publishStaticSite(collective, { id, pageIds, title, slug, theme }) {
+		async publishStaticSite(collective, { id, pageIds, title, slug, layout, theme }) {
 			const response = id
-				? await api.updateStaticSite(collective.id, id, pageIds, title, slug, theme)
-				: await api.createStaticSite(collective.id, pageIds, title, slug, theme)
+				? await api.updateStaticSite(collective.id, id, pageIds, title, slug, layout, theme)
+				: await api.createStaticSite(collective.id, pageIds, title, slug, layout, theme)
 			const staticSite = response.data.ocs.data
 			showSuccess(t('collectives', 'Website publishing started'))
 			this.watchPublication(collective, staticSite)

@@ -234,7 +234,7 @@ export default {
 				},
 				{
 					title: t('collectives', 'Set address and look'),
-					description: t('collectives', 'A permanent address, a title and a theme.'),
+					description: t('collectives', 'A permanent address, a title, a layout and colors.'),
 				},
 				{
 					title: t('collectives', 'Update anytime'),
