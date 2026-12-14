@@ -103,11 +103,11 @@ export default {
 	computed: {
 		...mapState(usePagesStore, [
 			'pagesTreeWalkForCollective',
-			'visibleSubpagesForCollective',
+			'sortedSubpagesForCollective',
 		]),
 
 		subpages() {
-			const subpages = this.visibleSubpagesForCollective(this.collective, this.page.id)
+			const subpages = this.sortedSubpagesForCollective(this.collective, this.page.id)
 			return this.filteredPageIds
 				? subpages.filter((subpage) => this.filteredPageIds.has(subpage.id))
 				: subpages
