@@ -233,6 +233,7 @@ OC.L10N.register(
     "Create new collective" : "Sortu kolektibo berria",
     "Link copied" : "Esteka kopiatu da",
     "Could not copy link to the clipboard:" : "Ezin izan da esteka arbelera kopiatu:",
+    "New page" : "Orri berria",
     "Could not create the page" : "Ezin izan da orria sortu",
     "Could not save emoji for page" : "Ezin izan da orrirako emojia gorde",
     "Could not copy page" : "Ezin izan da orria kopiatu",
