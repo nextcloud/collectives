@@ -92,6 +92,7 @@ import CollectivesIcon from '../components/Icon/CollectivesIcon.vue'
 import PagePreview from '../components/PagePreview.vue'
 import { searchRecentPages } from '../apis/collectives/index.js'
 import { ALL_PAGES_STORE_NAME } from '../stores/pages.js'
+import { collectivePagePath } from '../util/collectivePagePath.ts'
 import { byTimeAsc } from '../util/sortOrders.js'
 
 export default defineComponent({
@@ -220,13 +221,9 @@ export default defineComponent({
 				: page.collectivePath
 
 			if (collectivePath) {
-				const pagePath = page.slug
-					? `${page.slug}-${page.id}`
-					: encodeURIComponent(page.title)
 				const pageLink = window.location.origin
 					+ generateUrl('/apps/collectives')
-					+ collectivePath
-					+ '/' + pagePath
+					+ collectivePagePath(collectivePath, page)
 				const pickerReference = {
 					link: pageLink,
 					title: page.title,
