@@ -77,9 +77,8 @@ test.describe('Page attachments', () => {
 		await expect(pageSidebar.getAttachmentList('not-embedded')).toHaveCount(0)
 		await expect(pageSidebar.getAttachmentList('deleted')).toContainText('renamed.pdf')
 
-		await pageSidebar.getAttachmentListItem('renamed.pdf')
-			.getByRole('button', { name: 'Restore' })
-			.click()
+		const deletedItem = await pageSidebar.hoverAttachmentListItem('renamed.pdf')
+		await deletedItem.getByRole('button', { name: 'Restore' }).click()
 		await expect(pageSidebar.getAttachmentList('not-embedded')).toContainText('renamed.pdf')
 		await expect(pageSidebar.getAttachmentList('deleted')).toHaveCount(0)
 	})

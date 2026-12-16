@@ -47,10 +47,16 @@ export class PageSidebarSection {
 		return this.el.locator('.attachment').filter({ hasText: name })
 	}
 
+	public async hoverAttachmentListItem(name: string): Promise<Locator> {
+		const item = this.getAttachmentListItem(name)
+		// Actions are only visible on hover or focus
+		await item.hover()
+		return item
+	}
+
 	public async clickAttachmentAction(name: string, action: string): Promise<void> {
-		await this.getAttachmentListItem(name)
-			.getByRole('button', { name: 'Actions' })
-			.click()
+		const item = await this.hoverAttachmentListItem(name)
+		await item.getByRole('button', { name: 'Actions' }).click()
 		await this.page.getByRole('menuitem', { name: action }).click()
 	}
 

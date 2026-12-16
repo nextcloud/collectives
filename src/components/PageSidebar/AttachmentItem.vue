@@ -376,7 +376,7 @@ export default {
 		border-radius: var(--border-radius-large);
 	}
 
-	&.mobile, &:hover, &:focus, &:active {
+	&.mobile, &:hover, &:focus-within, &:active {
 		:deep(.list-item-content__actions) {
 			visibility: visible;
 		}
