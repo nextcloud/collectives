@@ -9,6 +9,7 @@
 		:class="{
 			'full-width-view': isFullWidth,
 			'sheet-view': !isFullWidth,
+			'without-page-list-toggle': isSinglePageShare,
 		}"
 		data-cy-collectives="page-title-container">
 		<!-- Page emoji or icon -->
@@ -193,6 +194,7 @@ export default {
 			'currentPagePath',
 			'isIndexPage',
 			'isLandingPage',
+			'isSinglePageShare',
 			'isTextEdit',
 		]),
 
@@ -316,26 +318,26 @@ export default {
 
 <style scoped lang="scss">
 .page-title-container {
+	/* Leave space for the page list toggle */
+	--page-list-toggle-space: calc(var(--default-clickable-area) + var(--default-grid-baseline));
 	display: flex;
 	max-width: 100%;
 	min-height: 48px;
+	margin-inline-start: var(--page-list-toggle-space);
 	padding: 0 8px;
 	align-items: center;
 	background-color: var(--color-main-background);
 
+	&.without-page-list-toggle {
+		--page-list-toggle-space: 0px;
+	}
+
 	&.sheet-view {
-		margin: 0 0 0 max(0px, calc(50% - (var(--text-editor-max-width, var(--text-editor-max-width-default)) / 2)));
+		margin-inline-start: max(var(--page-list-toggle-space), calc(50% - (var(--text-editor-max-width, var(--text-editor-max-width-default)) / 2)));
 	}
 
 	.button-emoji-page {
 		font-size: 0.8em;
-	}
-}
-
-/* Leave space for page list toggle on small screens (editor width 80ch + toggle button 44px) */
-@media screen and (max-width: calc(80ch + 44px)) {
-	.page-title-container {
-		padding-left: calc(var(--default-clickable-area) + 4px);
 	}
 }
 

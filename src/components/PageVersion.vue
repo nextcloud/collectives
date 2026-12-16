@@ -194,15 +194,18 @@ export default {
 
 <style lang="scss" scoped>
 .page-title-container {
+	/* Leave space for the page list toggle */
+	--page-list-toggle-space: calc(var(--default-clickable-area) + var(--default-grid-baseline));
 	display: flex;
 	max-width: 100%;
 	min-height: 48px;
+	margin-inline-start: var(--page-list-toggle-space);
 	padding: 0 8px;
 	align-items: center;
 	background-color: var(--color-main-background);
 
 	&.sheet-view {
-		margin: 0 0 0 max(0px, calc(50% - (var(--text-editor-max-width, var(--text-editor-max-width-default)) / 2)));
+		margin-inline-start: max(var(--page-list-toggle-space), calc(50% - (var(--text-editor-max-width, var(--text-editor-max-width-default)) / 2)));
 	}
 
 	.button-emoji-page {
