@@ -43,6 +43,14 @@ See [DEVELOPING.md](DEVELOPING.md) to set up a development environment and learn
 
 Install directly from the [Nextcloud App Store](https://apps.nextcloud.com/apps/collectives).
 
+## 📱 Android app
+
+[NC Collectives](https://github.com/megamaced/nc_collectives_android) is a community-made Android app for
+Collectives. Get it from [F-Droid](https://f-droid.org/packages/com.megamaced.nccollectives/) or from its
+[GitHub releases](https://github.com/megamaced/nc_collectives_android/releases/latest).
+
+Please note that it's an unofficial third-party app that is not maintained by the Collectives team.
+
 ## 🔣 Translations
 
 Collectives translations are managed as part of the [Nextcloud project on Transifex](https://explore.transifex.com/nextcloud/nextcloud/).
