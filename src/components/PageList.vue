@@ -124,6 +124,24 @@
 	<!-- Home button (landing page) -->
 	<PageListHomeButton v-if="showHomeButton" />
 
+	<!-- Sort order container (optional) -->
+	<div v-if="!sortedBy('byOrder')" class="sort-order-container">
+		<div class="sort-order-chip">
+			<span class="sort-order-chip-text">
+				{{ sortedByString }}
+			</span>
+			<NcButton
+				:aria-label="t('collectives', 'Switch back to default sort order')"
+				variant="tertiary"
+				class="sort-order-chip-button"
+				@click="sortPagesAndScroll('byOrder')">
+				<template #icon>
+					<CloseIcon :size="20" />
+				</template>
+			</NcButton>
+		</div>
+	</div>
+
 	<!-- Loading -->
 	<div v-if="!currentCollective || !rootPage || loading('pagelist')" class="page-list">
 		<SkeletonLoading type="items" :count="3" />
@@ -131,24 +149,6 @@
 
 	<!-- Page list -->
 	<div v-else class="page-list">
-		<!-- Sort order container (optional) -->
-		<div v-if="!sortedBy('byOrder')" class="sort-order-container">
-			<div class="sort-order-chip">
-				<span class="sort-order-chip-text">
-					{{ sortedByString }}
-				</span>
-				<NcButton
-					:aria-label="t('collectives', 'Switch back to default sort order')"
-					variant="tertiary"
-					class="sort-order-chip-button"
-					@click="sortPagesAndScroll('byOrder')">
-					<template #icon>
-						<CloseIcon :size="20" />
-					</template>
-				</NcButton>
-			</div>
-		</div>
-
 		<!-- Favorites -->
 		<PageFavorites v-if="showFavorites" :networkOnline />
 
@@ -665,12 +665,7 @@ li.toggle-button.selected {
 .sort-order-container {
 	display: flex;
 	align-items: center;
-
-	position: sticky;
-	top: 0;
-	z-index: 1;
-	background-color: var(--color-main-background);
-	border-bottom: 4px solid var(--color-main-background);
+	padding: 0 var(--default-grid-baseline);
 
 	.sort-order-chip {
 		display: flex;
