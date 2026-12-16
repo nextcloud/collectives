@@ -14,7 +14,7 @@
 				<span class="print-page-tree__label">
 					<span class="print-page-tree__icon">
 						<template v-if="pageEmoji(node.page)">{{ pageEmoji(node.page) }}</template>
-						<PageIcon v-else :size="22" fillColor="var(--color-background-maxcontrast)" />
+						<PageIcon v-else :size="22" fillColor="var(--color-text-maxcontrast)" />
 					</span>
 					<span class="print-page-tree__title">{{ pageTitle(node.page) }}</span>
 				</span>
