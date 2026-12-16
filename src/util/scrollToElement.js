@@ -10,7 +10,7 @@
  */
 export function scrollToPage(pageId) {
 	const pageListItem = document.getElementById(`page-${pageId}`)
-	scrollToElement(pageListItem)
+	scrollToElement(pageListItem?.querySelector('.app-navigation-entry') ?? pageListItem)
 }
 
 /**
