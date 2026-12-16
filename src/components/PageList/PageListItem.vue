@@ -33,7 +33,7 @@
 					</div>
 				</template>
 				<template v-else>
-					<PageIcon :size="22" fillColor="var(--color-background-maxcontrast)" />
+					<PageIcon :size="22" fillColor="var(--color-text-maxcontrast)" />
 				</template>
 			</slot>
 			<template v-if="showFavoriteStar">
