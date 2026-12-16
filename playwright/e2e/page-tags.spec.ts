@@ -152,4 +152,36 @@ test.describe('Page tags in page filter', () => {
 		await expect(pageList.getPageItem(taggedPage.data.title)).toBeVisible()
 		await expect(pageList.getPageItem(untaggedPage.data.title)).not.toBeVisible()
 	})
+
+	test('Allows to navigate from page filter via keyboard', async ({ page, pageList }) => {
+		const errors: string[] = []
+		page.on('pageerror', (error) => errors.push(error.message))
+		page.on('console', (message) => {
+			if (message.type() === 'error' && message.text().includes('TypeError')) {
+				errors.push(message.text())
+			}
+		})
+		const pageListOptions = pageList.el.getByRole('button', { name: 'Page list options' })
+
+		// Without tag dropdown, Tab moves focus to page list options
+		await pageList.filter.focus()
+		await pageList.filter.press('Tab')
+		await expect(pageListOptions).toBeFocused()
+		expect(errors).toEqual([])
+
+		// With tag dropdown, Tab moves focus to first tag
+		await pageList.filter.fill('tag')
+		const firstTag = pageList.filterTagSelect.locator('.tag a').first()
+		await expect(firstTag).toBeVisible()
+		const firstTagName = (await firstTag.textContent())!.trim()
+		await pageList.filter.press('Tab')
+		await expect(firstTag).toBeFocused()
+
+		// Enter selects tag and moves focus back to page filter
+		await page.keyboard.press('Enter')
+		await expect(pageList.activeFilterTags).toContainText(firstTagName)
+		await expect(pageList.filter).toBeFocused()
+
+		expect(errors).toEqual([])
+	})
 })

@@ -12,6 +12,7 @@
 		}"
 		:style>
 		<a
+			ref="link"
 			href="#"
 			@keydown.enter.prevent.stop="$emit('select')"
 			@click="$emit('select')">
@@ -81,6 +82,10 @@ export default {
 
 	methods: {
 		t,
+
+		focus() {
+			this.$refs.link.focus()
+		},
 	},
 }
 </script>
