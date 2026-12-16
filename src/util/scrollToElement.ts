@@ -6,9 +6,9 @@
 /**
  * Scroll to page in page list
  *
- * @param {number} pageId ID of page to scroll
+ * @param pageId ID of page to scroll
  */
-export function scrollToPage(pageId) {
+export function scrollToPage(pageId: number): void {
 	const pageListItem = document.getElementById(`page-${pageId}`)
 	scrollToElement(pageListItem?.querySelector('.app-navigation-entry') ?? pageListItem)
 }
@@ -16,9 +16,9 @@ export function scrollToPage(pageId) {
 /**
  * Scroll element into center if not visible
  *
- * @param {Element} element DOM element to scroll
+ * @param element DOM element to scroll
  */
-export default function scrollToElement(element) {
+export default function scrollToElement(element: Element | null): void {
 	if (!(element instanceof Element)) {
 		console.error('Error: Not a DOM element', element)
 		return

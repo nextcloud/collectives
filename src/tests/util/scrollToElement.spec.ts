@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { scrollToPage } from '../../util/scrollToElement.js'
+import { scrollToPage } from '../../util/scrollToElement.ts'
 
 class FakeElement {
 	top: number

@@ -257,7 +257,7 @@ import { usePagesStore } from '../stores/pages.js'
 import { useRootStore } from '../stores/root.js'
 import { useSearchStore } from '../stores/search.js'
 import { useTagsStore } from '../stores/tags.js'
-import { scrollToPage } from '../util/scrollToElement.js'
+import { scrollToPage } from '../util/scrollToElement.ts'
 import { pageOrders } from '../util/sortOrders.js'
 
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
