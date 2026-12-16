@@ -272,6 +272,14 @@ export default {
 		},
 	},
 
+	watch: {
+		isActive(value) {
+			if (value && !this.inFavoriteList) {
+				this.$nextTick(() => scrollToPage(this.pageId))
+			}
+		},
+	},
+
 	mounted() {
 		// Scroll to item at initial mount if it's currentPage
 		if (this.isActive && !this.inFavoriteList) {
