@@ -91,7 +91,7 @@ import pageMixin from '../../mixins/pageMixin.js'
 import { useCollectivesStore } from '../../stores/collectives.js'
 import { usePagesStore } from '../../stores/pages.js'
 import { useRootStore } from '../../stores/root.js'
-import { scrollToPage } from '../../util/scrollToElement.js'
+import { scrollToPage } from '../../util/scrollToElement.ts'
 
 export default {
 	name: 'PageListItem',

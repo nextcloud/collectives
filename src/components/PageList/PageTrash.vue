@@ -116,7 +116,7 @@ import DeleteIcon from 'vue-material-design-icons/TrashCanOutline.vue'
 import PageIcon from '../Icon/PageIcon.vue'
 import { usePagesStore } from '../../stores/pages.js'
 import { useRootStore } from '../../stores/root.js'
-import { scrollToPage } from '../../util/scrollToElement.js'
+import { scrollToPage } from '../../util/scrollToElement.ts'
 
 export default {
 	name: 'PageTrash',
