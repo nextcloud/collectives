@@ -27,7 +27,7 @@
 					:showTrailingButton="isFilteredView"
 					@trailingButtonClick="clearFilterString"
 					@keydown.esc.prevent.stop="stopTagSelection"
-					@keydown.tab="onPageFilterTabKey" />
+					@keydown.tab.exact="onPageFilterTabKey" />
 			</template>
 			<template #default>
 				<div
@@ -568,10 +568,10 @@ export default {
 		},
 
 		onPageFilterTabKey(event) {
-			const firstTagLink = this.$refs.filterStringTag[0]?.$refs?.link
-			if (this.showTagSelection && firstTagLink) {
+			const firstTag = this.$refs.filterStringTag?.[0]
+			if (this.showTagSelection && firstTag) {
 				event.preventDefault()
-				firstTagLink.focus()
+				firstTag.focus()
 			}
 		},
 
