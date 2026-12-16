@@ -234,6 +234,12 @@ export default {
 		currentPageId: function() {
 			this.initTitleEntry()
 		},
+
+		'currentPage.title': function(newTitle, oldTitle) {
+			if (this.newTitle === oldTitle) {
+				this.newTitle = newTitle
+			}
+		},
 	},
 
 	mounted() {
