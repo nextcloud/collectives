@@ -29,15 +29,6 @@ Cypress.Commands.add('openCollectiveSelector', () => {
 	cy.get('.collective-selector-popover-content').should('be.visible')
 })
 
-Cypress.Commands.add('openNewCollectiveModal', () => {
-	Cypress.log()
-	cy.openCollectiveSelector()
-	cy.get('.collective-selector-popover-content button')
-		.contains('New collective')
-		.click()
-	cy.get('.collective-name input[type="text"]').should('be.focused')
-})
-
 Cypress.Commands.add('openCollectiveMenu', (collectiveName) => {
 	Cypress.log()
 	cy.openCollectiveSelector()

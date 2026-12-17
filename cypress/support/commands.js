@@ -161,24 +161,6 @@ Cypress.Commands.add(
 )
 
 /**
- * Create a collective via UI
- */
-Cypress.Commands.add('createCollective', (name, members = []) => {
-	Cypress.log()
-	cy.openNewCollectiveModal()
-	cy.get('.collective-name input[type="text"]').type(`${name}{enter}`)
-	if (members.length > 0) {
-		for (const member of members) {
-			cy.get('.member-picker input[type="text"]').clear()
-			cy.get('.member-picker input[type="text"]').type(`${member}`)
-			cy.get('.member-search-results .member-row').contains(member).click()
-			cy.get('.selected-members .user-bubble__content').should('contain', member)
-		}
-	}
-	cy.get('.dialog__actions button').contains('Create').click()
-})
-
-/**
  * Delete a collective - no matter if it is in use or trashed.
  *
  * This command will succeed if the collective does not exist at all.
