@@ -11,6 +11,7 @@ import { loginAsUser } from '../support/fixtures/random-user.ts'
 import { test as titleBarTest } from '../support/fixtures/titleBar.ts'
 import { randomString } from '../support/helpers/randomString.ts'
 import { deleteCollectiveOrTeam } from '../support/helpers/teams.ts'
+import { apiUrl, ocsHeaders } from '../support/helpers/urls.ts'
 import { NavigationSection } from '../support/sections/NavigationSection.ts'
 
 const test = mergeTests(createCollectiveTest, navigationTest, titleBarTest)
@@ -84,6 +85,53 @@ test.describe('Collective', () => {
 		await expect(navigation.getCollectiveItem(name)).toBeHidden()
 		expect((await leaveResponse).ok()).toBe(true)
 		await expect(navigation.getCollectiveItem(name)).toHaveCount(0)
+
+		await memberPage.close()
+	})
+
+	test('Member leaves collective right away when leaving the page', async ({ collective, browser, baseURL }) => {
+		const name = collective.data.name
+		const memberPage = await loginAsUser(browser, baseURL, await collective.addMember())
+		const navigation = new NavigationSection(memberPage)
+		await memberPage.goto(`/index.php/apps/collectives/${collective.getCollectiveUrlPart()}`)
+
+		await navigation.clickCollectiveMenu(name, 'Leave collective')
+		await expect(memberPage.getByRole('alert').filter({ hasText: `You left collective ${name}` })).toBeVisible()
+		await memberPage.goto('about:blank')
+
+		// Well before the undo period of 10 seconds
+		await expect.poll(async () => {
+			const response = await memberPage.request.get(apiUrl('v1.0', 'collectives'), { headers: ocsHeaders, failOnStatusCode: true })
+			const json = await response.json()
+			return json.ocs.data.collectives.some((c: { id: number }) => c.id === collective.data.id)
+		}, { timeout: 5000 }).toBe(false)
+
+		await memberPage.close()
+	})
+
+	test('Member leaves collective right away when the page gets hidden', async ({ collective, browser, baseURL }) => {
+		const name = collective.data.name
+		const memberPage = await loginAsUser(browser, baseURL, await collective.addMember())
+		const navigation = new NavigationSection(memberPage)
+		await memberPage.goto(`/index.php/apps/collectives/${collective.getCollectiveUrlPart()}`)
+
+		await navigation.clickCollectiveMenu(name, 'Leave collective')
+		const toast = memberPage.getByRole('alert').filter({ hasText: `You left collective ${name}` })
+		await expect(toast).toBeVisible()
+
+		// Simulate switching to another browser tab
+		await memberPage.evaluate(() => {
+			Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+			document.dispatchEvent(new Event('visibilitychange'))
+		})
+
+		// Undo isn't offered anymore once the collective got left
+		await expect(toast).toHaveCount(0)
+		await expect.poll(async () => {
+			const response = await memberPage.request.get(apiUrl('v1.0', 'collectives'), { headers: ocsHeaders, failOnStatusCode: true })
+			const json = await response.json()
+			return json.ocs.data.collectives.some((c: { id: number }) => c.id === collective.data.id)
+		}, { timeout: 5000 }).toBe(false)
 
 		await memberPage.close()
 	})

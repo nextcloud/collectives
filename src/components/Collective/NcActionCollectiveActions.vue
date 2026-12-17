@@ -111,7 +111,6 @@
 </template>
 
 <script>
-import { showError, showUndo } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { mapActions, mapState } from 'pinia'
@@ -174,12 +173,6 @@ export default {
 
 	emits: ['update:submenu'],
 
-	data() {
-		return {
-			leaveTimeout: null,
-		}
-	},
-
 	computed: {
 		...mapState(useRootStore, ['isPublic']),
 		...mapState(useCollectivesStore, [
@@ -228,14 +221,12 @@ export default {
 		t,
 
 		...mapActions(useRootStore, ['setActiveSidebarTab', 'showSidebar']),
-		...mapActions(useCirclesStore, ['leaveCircle']),
+		...mapActions(useCirclesStore, ['leaveCircleWithUndo']),
 		...mapActions(useCollectivesStore, [
-			'markCollectiveDeleted',
 			'setMembersCollectiveId',
 			'setSettingsCollectiveId',
 			'setCollectiveUserSettingNotify',
 			'setTemplatesCollectiveId',
-			'unmarkCollectiveDeleted',
 		]),
 
 		openTemplates() {
@@ -265,28 +256,7 @@ export default {
 		},
 
 		leaveCollectiveWithUndo(collective) {
-			showUndo(
-				t('collectives', 'You left collective {name}', { name: collective.name }),
-				() => {
-					clearTimeout(this.leaveTimeout)
-					this.leaveTimeout = null
-					this.unmarkCollectiveDeleted(collective)
-				},
-			)
-
-			this.markCollectiveDeleted(collective)
-
-			this.leaveTimeout = setTimeout(() => {
-				this.leaveCircle(collective).catch((e) => {
-					console.error('Failed to leave collective', e)
-					let errorMessage = ''
-					if (e.response?.data?.ocs?.meta?.message) {
-						errorMessage = e.response.data.ocs.meta.message
-					}
-					showError(t('collectives', 'Could not leave the collective. {errorMessage}', { errorMessage }))
-					this.unmarkCollectiveDeleted(collective)
-				})
-			}, 10000)
+			this.leaveCircleWithUndo(collective, t('collectives', 'You left collective {name}', { name: collective.name }))
 		},
 	},
 }
