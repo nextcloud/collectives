@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -75,7 +75,7 @@ export class PageListSection {
 		await this.clickPageListOption('Collapse all pages')
 	}
 
-	public async addPage(parentTitle: string): Promise <void> {
+	public async addPage(parentTitle: string): Promise<void> {
 		const item = this.getPageItem(parentTitle)
 		// The add-subpage button is only shown on hover
 		await item.hover()
