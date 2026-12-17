@@ -115,18 +115,6 @@ Cypress.Commands.add('setAppEnabled', (appName, value = true) => {
 	})
 })
 
-/**
- * Enable dashboard widget
- */
-Cypress.Commands.add('enableDashboardWidget', (widgetName) => {
-	Cypress.log()
-	const url = `${Cypress.expose('baseUrl')}/ocs/v2.php/apps/dashboard/api/v3/layout`
-	return axios.post(
-		url,
-		{ layout: [widgetName] },
-	)
-})
-
 Cypress.Commands.add('routeTo', (path) => {
 	Cypress.log()
 	cy.window(silent)
