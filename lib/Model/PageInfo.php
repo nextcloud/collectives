@@ -150,7 +150,7 @@ class PageInfo implements JsonSerializable {
 
 	public function getFilePathString(): string {
 		$dirPath = dirname($this->getFilePath());
-		if (!$dirPath || $dirPath === DIRECTORY_SEPARATOR || $dirPath === '.') {
+		if ($dirPath === DIRECTORY_SEPARATOR || $dirPath === '.') {
 			return '';
 		}
 		return str_replace(DIRECTORY_SEPARATOR, ' - ', $dirPath);
