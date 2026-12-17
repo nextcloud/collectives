@@ -71,8 +71,8 @@ class PageTrashRestore extends Command {
 			return 1;
 		}
 
-		$recursive = (bool)$input->getOption('recursive');
-		$dryRun = (bool)$input->getOption('dry-run');
+		$recursive = $input->getOption('recursive');
+		$dryRun = $input->getOption('dry-run');
 		try {
 			$deletedAfter = self::parseTime($input->getOption('deleted-after'));
 			$deletedBefore = self::parseTime($input->getOption('deleted-before'));
@@ -85,7 +85,7 @@ class PageTrashRestore extends Command {
 			return 1;
 		}
 
-		$collectiveId = $this->findCollectiveId($output, (string)$input->getArgument('collective'));
+		$collectiveId = $this->findCollectiveId($output, $input->getArgument('collective'));
 		if ($collectiveId === null) {
 			return 1;
 		}
