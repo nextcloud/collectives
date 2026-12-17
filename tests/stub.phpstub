@@ -52,6 +52,10 @@ namespace OC\Cache {
 
 namespace OC\Files\ObjectStore {
 	class NoopScanner {}
+
+	class ObjectStoreStorage extends \OC\Files\Storage\Common {}
+
+	class ObjectStoreScanner extends \OC\Files\Cache\Scanner {}
 }
 
 namespace OC\Collaboration\Reference {
@@ -62,17 +66,28 @@ namespace OC\Collaboration\Reference {
 	}
 
 	class ReferenceManager implements IReferenceManager {
-		public function invalidateCache(string $cachePrefix, ?string $cacheKey = null): void;
+		public function invalidateCache(string $cachePrefix, ?string $cacheKey = null): void {}
 	}
 }
 
 namespace OC\Files\Cache {
 	use OCP\Files\Cache\ICache;
 	use OCP\Files\Cache\ICacheEntry;
-	use OCP\Files\Search\ISearchQuery;
+	use OCP\Files\Cache\IPropagator;
+	use OCP\Files\Cache\IScanner;
 	use OCP\Files\Search\ISearchOperator;
 	use OCP\Files\Search\ISearchQuery;
 	use OCP\Files\IMimeTypeLoader;
+	use OCP\Files\Storage\IStorage;
+	use OCP\IDBConnection;
+
+	class Scanner implements IScanner {
+		public function __construct(\OC\Files\Storage\Storage $storage) {}
+	}
+
+	class Propagator implements IPropagator {
+		public function __construct(IStorage $storage, IDBConnection $connection, array $ignore = []) {}
+	}
 
 	class Cache implements ICache {
 		/**
@@ -82,7 +97,6 @@ namespace OC\Files\Cache {
 			$this->cache = $cache;
 		}
 		public function getNumericStorageId() { }
-		public function get() { }
 		public function getIncomplete() {}
 		public function getPathById($id) {}
 		public function getAll() {}
@@ -216,7 +230,7 @@ namespace OC\Files\Node {
 		protected IRootFolder $rootFolder;
 		protected array $data;
 
-		public function __construct(IRootFolder $rootFolder, \Closure $folderClosure, array $data = [])
+		public function __construct(IRootFolder $rootFolder, \Closure $folderClosure, array $data = []) {}
 	}
 }
 
@@ -245,9 +259,10 @@ namespace OC\Files\Mount {
 		 * @param \OCP\Files\Storage\IStorageFactory $loader
 		 * @param array $mountOptions mount specific options
 		 * @param int|null $mountId
+		 * @param string|null $mountProvider
 		 * @throws \Exception
 		 */
-		public function __construct($storage, $mountpoint, $arguments = null, $loader = null, $mountOptions = null, $mountId = null) {
+		public function __construct($storage, $mountpoint, $arguments = null, $loader = null, $mountOptions = null, $mountId = null, $mountProvider = null) {
 			throw new \Exception('stub');
 		}
 
@@ -347,13 +362,28 @@ namespace OC\Files\Mount {
 }
 
 namespace OC\Files\Storage {
+	use OCP\Files\Cache\ICache;
+	use OCP\Files\Cache\IPropagator;
+	use OCP\Files\Cache\IScanner;
+	use OCP\Files\Cache\IUpdater;
+	use OCP\Files\Cache\IWatcher;
 	use OCP\Files\Storage\IConstructableStorage;
 	use OCP\Files\Storage\ILockingStorage;
 	use OCP\Files\Storage\IStorage;
 	use OCP\Files\Storage\IWriteStreamStorage;
 	use OCP\Lock\ILockingProvider;
 
-	class Common implements IStorage, ILockingStorage, IWriteStreamStorage, IConstructableStorage {
+	interface Storage extends IStorage, ILockingStorage {
+		public function getCache(string $path = '', ?IStorage $storage = null): ICache;
+		public function getScanner(string $path = '', ?IStorage $storage = null): IScanner;
+		public function getWatcher(string $path = '', ?IStorage $storage = null): IWatcher;
+		public function getPropagator(?IStorage $storage = null): IPropagator;
+		public function getUpdater(?IStorage $storage = null): IUpdater;
+		public function getMetaData(string $path): ?array;
+		public function getDirectoryContent(string $directory): \Traversable;
+	}
+
+	class Common implements Storage, IWriteStreamStorage, IConstructableStorage {
 		public function __construct(array $parameters) {}
 
 		public function instanceOfStorage(string $class): bool {}
@@ -384,21 +414,46 @@ namespace OC\Files\Storage {
 		public function getPropagator(?IStorage $storage = null): IPropagator {}
 
 		public function getUpdater(?IStorage $storage = null): IUpdater {}
+
+		public function getMetaData(string $path): ?array {}
+
+		public function getDirectoryContent(string $directory): \Traversable {}
 	}
 }
 
 namespace OC\Files\Storage\Wrapper{
 
+	use OC\Files\Storage\Storage;
 	use OCP\Files\Cache\ICache;
 	use OCP\Files\Cache\ICacheEntry;
+	use OCP\Files\Cache\IPropagator;
+	use OCP\Files\Cache\IScanner;
+	use OCP\Files\Cache\IUpdater;
+	use OCP\Files\Cache\IWatcher;
 	use OCP\Files\Search\ISearchQuery;
 	use OCP\Files\Storage\IStorage;
+	use OCP\Files\Storage\IWriteStreamStorage;
+	use OCP\Lock\ILockingProvider;
 
-	class Wrapper implements IStorage {
+	class Wrapper implements Storage, IWriteStreamStorage {
+		/** @var Storage */
+		protected $storage;
+
+		/** @var ?ICache */
+		public $cache;
+		/** @var ?IScanner */
+		public $scanner;
+		/** @var ?IWatcher */
+		public $watcher;
+		/** @var ?IPropagator */
+		public $propagator;
+		/** @var ?IUpdater */
+		public $updater;
+
 		public function __construct(array $parameters) {
 		}
 
-		public function getWrapperStorage(): ?IStorage {}
+		public function getWrapperStorage(): Storage {}
 
 		public function getId() {}
 
@@ -558,23 +613,23 @@ namespace OC\Files\Storage\Wrapper{
 			throw new \Exception('stub');
 		}
 
-		public function getCache() {
+		public function getCache(string $path = '', ?IStorage $storage = null): ICache {
 			throw new \Exception('stub');
 		}
 
-		public function getPropagator() {
+		public function getPropagator(?IStorage $storage = null): IPropagator {
 			throw new \Exception('stub');
 		}
 
-		public function getScanner() {
+		public function getScanner(string $path = '', ?IStorage $storage = null): IScanner {
 			throw new \Exception('stub');
 		}
 
-		public function getUpdater() {
+		public function getUpdater(?IStorage $storage = null): IUpdater {
 			throw new \Exception('stub');
 		}
 
-		public function getWatcher() {
+		public function getWatcher(string $path = '', ?IStorage $storage = null): IWatcher {
 			throw new \Exception('stub');
 		}
 
@@ -585,6 +640,22 @@ namespace OC\Files\Storage\Wrapper{
 		public function setOwner(?string $user): void {
 			throw new \Exception('stub');
 		}
+
+		public function getMetaData(string $path): ?array {
+			throw new \Exception('stub');
+		}
+
+		public function getDirectoryContent(string $directory): \Traversable {
+			throw new \Exception('stub');
+		}
+
+		public function writeStream(string $path, $stream, ?int $size = null): int {
+			throw new \Exception('stub');
+		}
+
+		public function acquireLock(string $path, int $type, ILockingProvider $provider): void {}
+		public function releaseLock(string $path, int $type, ILockingProvider $provider): void {}
+		public function changeLock(string $path, int $type, ILockingProvider $provider): void {}
 	}
 
 	class Jail extends Wrapper {
@@ -805,8 +876,8 @@ namespace OCA\Files_Versions\Versions {
 	}
 
 	interface IVersionsImporterBackend {
-		public function importVersionsForFile(IUser $user, Node $source, Node $target, array $versions): void
-		public function clearVersionsForFile(IUser $user, Node $source, Node $target): void
+		public function importVersionsForFile(IUser $user, Node $source, Node $target, array $versions): void;
+		public function clearVersionsForFile(IUser $user, Node $source, Node $target): void;
 	}
 
 	class Version implements IVersion {
@@ -896,9 +967,17 @@ namespace OCA\Files_Trashbin\Trash {
 	use OCP\Files\Cache\ICacheEntry;
 	use OCP\IUser;
 	class TrashItem implements ITrashItem {
+		public function __construct(
+			ITrashBackend $backend,
+			string $originalLocation,
+			int $deletedTime,
+			string $trashPath,
+			FileInfo $fileInfo,
+			IUser $user,
+			?IUser $deletedBy,
+		) {}
 		public function getOriginalLocation(): string {}
 		public function getDeletedTime(): int {}
-		public function getTrashPath(): string {}
 		public function getTrashPath(): string {}
 		public function getUser(): IUser {}
 		public function getEtag() {}
@@ -932,7 +1011,17 @@ namespace OCA\Files_Trashbin\Trash {
 		public function getParentId(): int {}
 		public function getDeletedBy(): ?IUser {}
 		public function getMetadata(): array {}
-		public function getData(): ICacheEntry
+		public function getData(): ICacheEntry {}
+	}
+}
+
+namespace Icewind\Streams {
+	class IteratorDirectory {
+		/**
+		 * @param \Iterator|array $source
+		 * @return resource|false
+		 */
+		public static function wrap($source) {}
 	}
 }
 
@@ -947,7 +1036,7 @@ namespace OCA\Text\Event {
 	use OCP\Files\File;
 	use OCP\Notification\INotification;
 	class MentionEvent extends Event {
-		public function getFile(): File
-		public function getNotification(): INotification
+		public function getFile(): File {}
+		public function getNotification(): INotification {}
 	}
 }
