@@ -72,6 +72,14 @@ class CollectivesUserStorageTest extends TestCase {
 		self::assertSame('httpd/unix-directory', $this->storage->getMimeType('/'));
 	}
 
+	public function testOpendirReturnsEmptyDirectoryHandle(): void {
+		$handle = $this->storage->opendir('/');
+
+		self::assertIsResource($handle);
+		self::assertFalse(readdir($handle));
+		self::assertSame([], iterator_to_array($this->storage->getDirectoryContent('/')));
+	}
+
 	public function testNonRootPathDoesNotExist(): void {
 		self::assertFalse($this->storage->is_dir('/foo'));
 		self::assertFalse($this->storage->file_exists('/foo'));
