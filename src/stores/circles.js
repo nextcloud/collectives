@@ -4,15 +4,22 @@
  */
 
 import axios from '@nextcloud/axios'
+import { showError, TOAST_UNDO_TIMEOUT } from '@nextcloud/dialogs'
+import { t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import { useLocalStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
+import { keepaliveOcsRequest } from '../apis/keepaliveRequest.ts'
 import { circlesMemberTypes } from '../constants.js'
 import { sortMembersByLevelAndType } from '../util/circles.ts'
+import { flushOnPageHide, PendingActions } from '../util/pendingActions.ts'
 import { useCollectivesStore } from './collectives.js'
 import { useRootStore } from './root.js'
 
 const STORE_PREFIX = 'collectives/pinia/circles/'
+
+const pendingLeaves = new PendingActions(TOAST_UNDO_TIMEOUT)
+flushOnPageHide(pendingLeaves)
 
 export const useCirclesStore = defineStore('circles', {
 	state: () => ({
@@ -213,9 +220,41 @@ export const useCirclesStore = defineStore('circles', {
 		 *
 		 * @param {object} collective the collective with id and circleId
 		 */
-		async leaveCircle(collective) {
+		/**
+		 * Hide a collective and leave its circle once it can't be undone anymore
+		 *
+		 * Leaving runs early if the page gets hidden or closed.
+		 *
+		 * @param {object} collective the collective to leave
+		 * @param {string} message message of the undo toast
+		 */
+		leaveCircleWithUndo(collective, message) {
 			const collectivesStore = useCollectivesStore()
-			await axios.put(generateOcsUrl(`apps/circles/circles/${collective.circleId}/leave`))
+			collectivesStore.markCollectiveDeleted(collective)
+			pendingLeaves.scheduleWithUndo(
+				collective.id,
+				message,
+				(unloading) => this._leaveCircle(collective, unloading),
+				() => collectivesStore.unmarkCollectiveDeleted(collective),
+			)
+		},
+
+		async _leaveCircle(collective, unloading) {
+			const collectivesStore = useCollectivesStore()
+			const url = generateOcsUrl(`apps/circles/circles/${collective.circleId}/leave`)
+			try {
+				if (unloading) {
+					await keepaliveOcsRequest('PUT', url)
+				} else {
+					await axios.put(url)
+				}
+			} catch (error) {
+				console.error('Failed to leave collective', error)
+				const errorMessage = error.response?.data?.ocs?.meta?.message ?? ''
+				showError(t('collectives', 'Could not leave the collective. {errorMessage}', { errorMessage }))
+				collectivesStore.unmarkCollectiveDeleted(collective)
+				return
+			}
 			this.circles.splice(this.circles.findIndex((c) => c.id === collective.circleId), 1)
 			collectivesStore.removeCollectiveFromState(collective)
 		},
