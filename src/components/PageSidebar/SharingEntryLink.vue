@@ -81,7 +81,7 @@
 				v-if="isPending"
 				v-model:open="open"
 				class="sharing-entry__pending_actions"
-				:aria-label="actionsTooltip"
+				:aria-label="t('collectives', 'Create a new share link')"
 				menuAlign="right"
 				@close="onCancelPending">
 				<NcActionText>
@@ -129,14 +129,13 @@
 				</NcActionButton>
 			</NcActions>
 
-			<!-- actions, as menu also for links of other members with "Add another link" as only action -->
+			<!-- actions -->
 			<NcActions
 				v-else-if="!loading"
 				v-model:open="open"
 				class="sharing-entry__actions"
 				:aria-label="actionsTooltip"
 				menuAlign="right"
-				:forceMenu="!!share"
 				:disabled="!networkOnline"
 				:title="offlineTitle">
 				<template v-if="share">
@@ -156,7 +155,7 @@
 
 					<NcActionSeparator v-if="share.canUpdate || share.token" />
 
-					<NcActionButton class="new-share-link" @click.prevent.stop="onNewShare">
+					<NcActionButton v-if="isOwnShare" class="new-share-link" @click.prevent.stop="onNewShare">
 						<template #icon>
 							<PlusIcon :size="20" />
 						</template>
