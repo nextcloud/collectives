@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace OCA\Collectives\Mount;
 
 use OC\Files\Cache\Propagator;
-use OC\Files\Storage\Storage;
 use OC\Files\Storage\Wrapper\Wrapper;
+use OCP\Files\Cache\IPropagator;
 use OCP\IDBConnection;
 use OCP\Server;
 
@@ -22,7 +22,8 @@ class NoExcludePropagatorStorageWrapper extends Wrapper {
 	 * The default storage adds `appdata_<instanceid>` to the ignore list.
 	 * Our collective folders live there, so we need our own propagator.
 	 */
-	public function getPropagator($storage = null): Propagator {
+	public function getPropagator($storage = null): IPropagator {
+		/** @var ?Wrapper $storage */
 		if (!$storage) {
 			$storage = $this;
 		}

@@ -58,9 +58,11 @@ class CollectiveStorage extends Wrapper implements IConstructableStorage {
 	}
 
 	public function getScanner(string $path = '', ?IStorage $storage = null): IScanner {
+		/** @var ?Wrapper $storage */
 		if (!$storage) {
 			$storage = $this;
 		}
+		/** @psalm-suppress TypeDoesNotContainType, UndefinedPropertyAssignment instanceOfStorage() of a wrapper checks the wrapped storage */
 		if ($storage->instanceOfStorage(ObjectStoreStorage::class)) {
 			$storage->scanner = new ObjectStoreScanner($storage);
 		} elseif (!isset($storage->scanner)) {
