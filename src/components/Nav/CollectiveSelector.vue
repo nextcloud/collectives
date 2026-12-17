@@ -13,6 +13,7 @@
 			container="#app-navigation-vue"
 			popoverBaseClass="collective-selector-popover"
 			:noCloseOnClickOutside="pickingFolder || trashDialogOpen"
+			:setReturnFocus="getReturnFocus"
 			@update:shown="showSelector = $event">
 			<template #trigger="{ attrs }">
 				<div class="collective-selector-trigger-row">
@@ -164,6 +165,7 @@ export default {
 	data() {
 		return {
 			showSelector: false,
+			returnFocusOnClose: true,
 			collectiveSubmenu: null,
 			pickingFolder: false,
 			trashDialogOpen: false,
@@ -196,6 +198,11 @@ export default {
 
 		onTriggerClick() {
 			this.showSelector = !this.showSelector
+			this.returnFocusOnClose = true
+		},
+
+		getReturnFocus(previousActiveElement) {
+			return this.returnFocusOnClose ? previousActiveElement : false
 		},
 
 		onRestoreCollective(collective) {
@@ -213,6 +220,8 @@ export default {
 		},
 
 		onNewCollective() {
+			// The new collective dialog takes the focus
+			this.returnFocusOnClose = false
 			this.showSelector = false
 			emit('open-new-collective-modal')
 		},

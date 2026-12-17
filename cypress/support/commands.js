@@ -115,18 +115,6 @@ Cypress.Commands.add('setAppEnabled', (appName, value = true) => {
 	})
 })
 
-/**
- * Enable dashboard widget
- */
-Cypress.Commands.add('enableDashboardWidget', (widgetName) => {
-	Cypress.log()
-	const url = `${Cypress.expose('baseUrl')}/ocs/v2.php/apps/dashboard/api/v3/layout`
-	return axios.post(
-		url,
-		{ layout: [widgetName] },
-	)
-})
-
 Cypress.Commands.add('routeTo', (path) => {
 	Cypress.log()
 	cy.window(silent)
@@ -171,24 +159,6 @@ Cypress.Commands.add(
 	'seedCollective',
 	(name) => api.newCollective({ name }),
 )
-
-/**
- * Create a collective via UI
- */
-Cypress.Commands.add('createCollective', (name, members = []) => {
-	Cypress.log()
-	cy.openNewCollectiveModal()
-	cy.get('.collective-name input[type="text"]').type(`${name}{enter}`)
-	if (members.length > 0) {
-		for (const member of members) {
-			cy.get('.member-picker input[type="text"]').clear()
-			cy.get('.member-picker input[type="text"]').type(`${member}`)
-			cy.get('.member-search-results .member-row').contains(member).click()
-			cy.get('.selected-members .user-bubble__content').should('contain', member)
-		}
-	}
-	cy.get('.dialog__actions button').contains('Create').click()
-})
 
 /**
  * Delete a collective - no matter if it is in use or trashed.
