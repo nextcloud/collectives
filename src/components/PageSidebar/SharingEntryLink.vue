@@ -16,46 +16,31 @@
 					<span class="sharing-entry__title" :title="title">
 						{{ title }}
 					</span>
-					<div
+					<NcActions
 						v-if="share && share.canUpdate"
-						ref="quickShareDropdownContainer"
 						class="share-select"
-						:class="{ active: showDropdown }">
-						<span
-							:id="dropdownId"
-							class="trigger-text"
-							:aria-expanded="showDropdown"
-							:aria-haspopup="true"
-							aria-label="t('collectives', 'Quick share options dropdown')"
-							@click="toggleDropdown">
-							{{ selectedDropdownOption }}
+						:menuName="selectedDropdownOption"
+						variant="tertiary-no-background"
+						forceName
+						:disabled="!networkOnline"
+						:title="offlineTitle">
+						<template #icon>
 							<TriangleSmallDownIcon :size="15" />
-						</span>
-						<div
-							v-if="showDropdown"
-							ref="quickShareDropdown"
-							class="share-select-dropdown"
-							:aria-labelledby="dropdownId"
-							:title="offlineTitle"
-							tabindex="0"
-							@keydown.down="handleArrowDown"
-							@keydown.up="handleArrowUp"
-							@keydown.esc="closeDropdown">
-							<button
-								v-for="option in dropdownOptions"
-								:key="option"
-								class="dropdown-item"
-								:class="{
-									'button--disabled': !networkOnline || isOptionDisabled(option),
-									selected: option === selectedDropdownOption,
-								}"
-								:disabled="isOptionDisabled(option)"
-								:aria-selected="option === selectedDropdownOption"
-								@click="selectOption(option)">
-								{{ option }}
-							</button>
-						</div>
-					</div>
+						</template>
+						<NcActionButton
+							v-for="option in dropdownOptions"
+							:key="option.label"
+							type="radio"
+							:modelValue="option.label === selectedDropdownOption"
+							:disabled="isOptionDisabled(option.label)"
+							closeAfterClick
+							@click="selectOption(option.label)">
+							<template #icon>
+								<component :is="option.icon" :size="20" />
+							</template>
+							{{ option.label }}
+						</NcActionButton>
+					</NcActions>
 					<span v-else-if="share" class="share-permission">
 						{{ selectedDropdownOption }}
 					</span>
@@ -247,7 +232,6 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import moment from '@nextcloud/moment'
 import { generateUrl } from '@nextcloud/router'
-import { createFocusTrap } from 'focus-trap'
 import { mapActions, mapState } from 'pinia'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
@@ -266,8 +250,10 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import ContentCopyIcon from 'vue-material-design-icons/ContentCopy.vue'
+import EyeOutlineIcon from 'vue-material-design-icons/EyeOutline.vue'
 import InformationIcon from 'vue-material-design-icons/InformationOutline.vue'
 import LockIcon from 'vue-material-design-icons/LockOutline.vue'
+import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import QrcodeIcon from 'vue-material-design-icons/Qrcode.vue'
 import TriangleSmallDownIcon from 'vue-material-design-icons/TriangleSmallDown.vue'
@@ -338,11 +324,9 @@ export default {
 
 	data() {
 		return {
-			showDropdown: false,
 			showSettings: false,
 			loading: false,
 			open: false,
-			focusTrap: null,
 			passwordError: false,
 			isPending: false,
 			isPendingPasswordProtected: true,
@@ -404,11 +388,6 @@ export default {
 				: t('collectives', 'You are offline')
 		},
 
-		dropdownId() {
-			// Generate a unique ID for ARIA attributes
-			return `dropdown-${Math.random().toString(36).substring(2, 9)}`
-		},
-
 		viewOnlyText() {
 			return t('collectives', 'View only')
 		},
@@ -419,8 +398,8 @@ export default {
 
 		dropdownOptions() {
 			return [
-				this.viewOnlyText,
-				this.canEditText,
+				{ label: this.viewOnlyText, icon: EyeOutlineIcon },
+				{ label: this.canEditText, icon: PencilOutlineIcon },
 			]
 		},
 
@@ -536,15 +515,6 @@ export default {
 		},
 	},
 
-	mounted() {
-		window.addEventListener('click', this.handleClickOutside)
-	},
-
-	beforeUnmount() {
-		// Remove the global click event listener to prevent memory leaks
-		window.removeEventListener('click', this.handleClickOutside)
-	},
-
 	methods: {
 		t,
 
@@ -553,32 +523,6 @@ export default {
 			'deleteShareWithUndo',
 			'updateShare',
 		]),
-
-		handleClickOutside(event) {
-			const dropdownContainer = this.$refs.quickShareDropdownContainer
-
-			if (dropdownContainer && !dropdownContainer.contains(event.target)) {
-				this.showDropdown = false
-			}
-		},
-
-		handleArrowUp() {
-			const currentElement = document.activeElement
-			let previousElement = currentElement.previousElementSibling
-			if (!previousElement) {
-				previousElement = this.$refs.quickShareDropdown.lastElementChild
-			}
-			previousElement.focus()
-		},
-
-		handleArrowDown() {
-			const currentElement = document.activeElement
-			let previousElement = currentElement.nextElementSibling
-			if (!previousElement) {
-				previousElement = this.$refs.quickShareDropdown.firstElementChild
-			}
-			previousElement.focus()
-		},
 
 		selectOption(option) {
 			const share = { ...this.share }
@@ -589,44 +533,10 @@ export default {
 				share.editable = true
 				this.onUpdate(share)
 			}
-			this.closeDropdown()
 		},
 
 		isOptionDisabled(option) {
 			return option === this.canEditText && !sharesCanBeEditable(this.currentCollective)
-		},
-
-		toggleDropdown() {
-			this.showDropdown = !this.showDropdown
-			if (this.showDropdown) {
-				this.$nextTick(() => {
-					this.useFocusTrap()
-				})
-			} else {
-				this.clearFocusTrap()
-			}
-		},
-
-		closeDropdown() {
-			this.showDropdown = false
-		},
-
-		useFocusTrap() {
-			// Create global stack if undefined
-			// Use in with trapStack to avoid conflicting traps
-			Object.assign(window, { _nc_focus_trap: window._nc_focus_trap || [] })
-			const dropdownElement = this.$refs.quickShareDropdown
-			this.focusTrap = createFocusTrap(dropdownElement, {
-				allowOutsideClick: true,
-				trapStack: window._nc_focus_trap,
-			})
-
-			this.focusTrap.activate()
-		},
-
-		clearFocusTrap() {
-			this.focusTrap?.deactivate()
-			this.focusTrap = null
 		},
 
 		async copyLink() {
@@ -883,66 +793,27 @@ export default {
 }
 
 .share-select {
-	position: relative;
-	cursor: pointer;
+	// Make the trigger as small as the text of the entry
+	:deep(.action-item__menutoggle) {
+		color: var(--color-primary-element) !important;
+		font-size: 12.5px !important;
+		height: auto !important;
+		min-height: auto !important;
 
-	.trigger-text {
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		font-size: 12.5px;
-		gap: 2px;
-		color: var(--color-primary-element);
-	}
-
-	.share-select-dropdown {
-		position: absolute;
-		display: flex;
-		flex-direction: column;
-		top: 100%;
-		left: 0;
-		background-color: var(--color-main-background);
-		border-radius: 8px;
-		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-		border: 1px solid var(--color-border);
-		padding: 4px 0;
-		z-index: 1;
-
-		max-height: 0;
-		overflow: hidden;
-		transition: max-height 0.3s ease;
-
-		.dropdown-item {
-			padding: 8px;
-			font-size: 12px;
-			background: none;
-			border: none;
-			border-radius: 0;
-			font: inherit;
-			cursor: pointer;
-			color: inherit;
-			outline: none;
-			width: 100%;
-			white-space: nowrap;
-			text-align: left;
-
-			&.button--disabled {
-				pointer-events: none;
-				opacity: .5;
-			}
-
-			&:hover {
-				background-color: var(--color-background-dark);
-			}
-
-			&.selected {
-				background-color: var(--color-background-dark);
-			}
+		.button-vue__text {
+			font-weight: normal !important;
 		}
-	}
 
-	&.active .share-select-dropdown {
-		max-height: 200px;
+		.button-vue__icon {
+			height: 24px !important;
+			min-height: 24px !important;
+			width: 24px !important;
+			min-width: 24px !important;
+		}
+
+		.button-vue__wrapper {
+			flex-direction: row-reverse !important;
+		}
 	}
 }
 </style>

@@ -80,8 +80,7 @@ export class PageSidebarSection {
 	}
 
 	public async selectShareDropdownOption(sharingTab: Locator, option: string): Promise<void> {
-		const entry = sharingTab.locator('.sharing-entry')
-		await entry.locator('.trigger-text').click()
-		await entry.locator('.dropdown-item').filter({ hasText: option }).click()
+		await sharingTab.locator('.sharing-entry .share-select').getByRole('button').click()
+		await this.page.getByRole('menuitemradio', { name: option }).click()
 	}
 }
