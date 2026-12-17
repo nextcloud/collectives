@@ -124,14 +124,69 @@ test.describe('Collective share', () => {
 
 	test('Unshare collective and verify share is inaccessible', async ({ page, collective, pageSidebar, sharePage }) => {
 		const share = await collective.createShare({ page })
+		await page.clock.install()
 		await collective.openCollective()
 
 		const sharingTab = await pageSidebar.openSidebarTab('Sharing')
 		await pageSidebar.clickShareMenuAction(sharingTab, 'Unshare')
-		await expect(getToast(page, 'success', /Collective .* has been unshared/)).toBeVisible()
+		await expect(getToast(page, 'undo', /Collective .* has been unshared/)).toBeVisible()
+		await expect(sharingTab.locator('.sharing-entry__title')).toHaveText('Create public link')
+
+		// The share gets deleted once the undo timeout passed
+		expect(await collective.getShares(page)).toHaveLength(1)
+		await page.clock.runFor(10_000)
+		await expect.poll(async () => (await collective.getShares(page)).length).toBe(0)
 
 		const response = await sharePage.goto(share.getShareUrl())
 		expect(response?.status()).toBe(404)
+	})
+
+	test('Undo unsharing collective', async ({ page, collective, pageSidebar }) => {
+		await collective.createShare({ page })
+		await page.clock.install()
+		await collective.openCollective()
+
+		const sharingTab = await pageSidebar.openSidebarTab('Sharing')
+		await pageSidebar.clickShareMenuAction(sharingTab, 'Unshare')
+		await getToast(page, 'undo', /Collective .* has been unshared/).getByRole('button', { name: 'Undo' }).click()
+		await expect(sharingTab.locator('.sharing-entry__copy')).toBeVisible()
+
+		await page.clock.runFor(10_000)
+		await expect(sharingTab.locator('.sharing-entry__copy')).toBeVisible()
+		expect(await collective.getShares(page)).toHaveLength(1)
+	})
+
+	test('Unshare collective right away when the page gets hidden', async ({ page, collective, pageSidebar }) => {
+		await collective.createShare({ page })
+		await collective.openCollective()
+
+		const sharingTab = await pageSidebar.openSidebarTab('Sharing')
+		await pageSidebar.clickShareMenuAction(sharingTab, 'Unshare')
+		const toast = getToast(page, 'undo', /Collective .* has been unshared/)
+		await expect(toast).toBeVisible()
+
+		// Simulate switching to another browser tab
+		await page.evaluate(() => {
+			Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+			document.dispatchEvent(new Event('visibilitychange'))
+		})
+
+		// Undo isn't offered anymore once the share got deleted
+		await expect(toast).toHaveCount(0)
+		await expect.poll(async () => (await collective.getShares(page)).length, { timeout: 5_000 }).toBe(0)
+	})
+
+	test('Unshare collective right away when leaving the page', async ({ page, collective, pageSidebar }) => {
+		await collective.createShare({ page })
+		await collective.openCollective()
+
+		const sharingTab = await pageSidebar.openSidebarTab('Sharing')
+		await pageSidebar.clickShareMenuAction(sharingTab, 'Unshare')
+		await expect(getToast(page, 'undo', /Collective .* has been unshared/)).toBeVisible()
+
+		await page.goto('about:blank')
+		// Well before the undo timeout of 10 seconds
+		await expect.poll(async () => (await collective.getShares(page)).length, { timeout: 5_000 }).toBe(0)
 	})
 })
 
@@ -152,6 +207,7 @@ test.describe('Share links of other members', () => {
 			await memberPage.close()
 		}
 
+		await page.clock.install()
 		await collective.openCollective()
 		const sharingTab = await pageSidebar.openSidebarTab('Sharing')
 
@@ -170,9 +226,10 @@ test.describe('Share links of other members', () => {
 		await expect(page.getByRole('menuitem', { name: 'Customize link' })).toHaveCount(0)
 		await expect(page.getByRole('menuitem', { name: 'Add another link' })).toHaveCount(0)
 		await page.getByRole('menuitem', { name: 'Unshare' }).click()
-		await expect(getToast(page, 'success', /Collective .* has been unshared/)).toBeVisible()
+		await expect(getToast(page, 'undo', /Collective .* has been unshared/)).toBeVisible()
 		await expect(entry).toHaveCount(0)
-		expect(await collective.getShares(page)).toHaveLength(0)
+		await page.clock.runFor(10_000)
+		await expect.poll(async () => (await collective.getShares(page)).length).toBe(0)
 	})
 
 	test('Member sees share link of admin without management actions', async ({ user, page, collective, browser, baseURL }) => {
