@@ -196,6 +196,22 @@ class CollectiveFolderManager {
 	}
 
 	/**
+	 * Returns the collective ID if the cache entry is the root folder of a collective, null otherwise
+	 *
+	 * @throws NotFoundException
+	 */
+	public function getCollectiveIdFromRootCacheEntry(ICacheEntry $cacheEntry): ?int {
+		$name = $cacheEntry->getName();
+		if (!ctype_digit($name)
+			|| $cacheEntry->getStorageId() !== $this->getRootFolderStorageId()
+			|| $cacheEntry->getParentId() !== $this->getRootFolderId()) {
+			return null;
+		}
+
+		return (int)$name;
+	}
+
+	/**
 	 * @throws NotPermittedException
 	 */
 	private function getSkeletonFolder(Folder $folder): Folder {
