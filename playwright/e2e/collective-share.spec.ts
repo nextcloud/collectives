@@ -168,7 +168,7 @@ test.describe('Share links of other members', () => {
 		await pageSidebar.openShareMenu(entry)
 		await expect(page.getByRole('menuitem', { name: 'Generate QR code' })).toBeVisible()
 		await expect(page.getByRole('menuitem', { name: 'Customize link' })).toHaveCount(0)
-		await expect(page.getByRole('menuitem', { name: 'Add another link' })).toBeVisible()
+		await expect(page.getByRole('menuitem', { name: 'Add another link' })).toHaveCount(0)
 		await page.getByRole('menuitem', { name: 'Unshare' }).click()
 		await expect(getToast(page, 'success', /Collective .* has been unshared/)).toBeVisible()
 		await expect(entry).toHaveCount(0)
@@ -190,12 +190,7 @@ test.describe('Share links of other members', () => {
 			const entry = memberSidebar.getShareEntry(sharingTab, `Newsletter (by ${user.account.userId})`)
 			await expect(entry.locator('.share-permission')).toHaveText('View only')
 			await expect(entry.locator('.sharing-entry__copy')).toHaveCount(0)
-
-			await memberSidebar.openShareMenu(entry)
-			await expect(memberPage.getByRole('menuitem', { name: 'Generate QR code' })).toHaveCount(0)
-			await expect(memberPage.getByRole('menuitem', { name: 'Customize link' })).toHaveCount(0)
-			await expect(memberPage.getByRole('menuitem', { name: 'Add another link' })).toBeVisible()
-			await expect(memberPage.getByRole('menuitem', { name: 'Unshare' })).toHaveCount(0)
+			await expect(entry.locator('.sharing-entry__actions')).toHaveCount(0)
 		} finally {
 			await memberPage.close()
 		}

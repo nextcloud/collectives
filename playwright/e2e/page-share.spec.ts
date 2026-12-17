@@ -151,7 +151,7 @@ test.describe('Page share enforced password protection', () => {
 
 		sharingTab = await pageSidebar.openSidebarTab('Sharing')
 		await sharingTab.getByRole('button', { name: 'Create a new share' }).click()
-		shareActionsPanel = page.getByRole('dialog', { name: 'Share actions' })
+		shareActionsPanel = page.getByRole('dialog', { name: 'Create a new share link' })
 
 		// With enforcement active, the settings panel opens immediately
 		await expect(shareActionsPanel).toBeVisible()
@@ -176,6 +176,20 @@ test.describe('Page share enforced password protection', () => {
 		await sharePage.getByRole('button', { name: 'Submit' }).click()
 		await sharePage.waitForURL(/\/p\/[^/]+\/(?!authenticate)/)
 		await expect(shareEditor.getContent()).toHaveText('Some content', { timeout: 15_000 })
+	})
+
+	test('Add another link from an existing share', async ({ page, collective }) => {
+		await shareActionsPanel.getByRole('button', { name: 'Create share' }).click()
+		await expect(getToast(page, 'success', 'has been shared')).toBeVisible()
+		await expect(shareActionsPanel).toHaveCount(0)
+
+		await sharingTab.locator('.sharing-entry__actions').getByRole('button').click()
+		await page.getByRole('menuitem', { name: 'Add another link' }).click()
+		await expect(shareActionsPanel).toBeVisible()
+		await expect(shareActionsPanel.locator('input[autocomplete="new-password"]')).not.toHaveValue('')
+		await shareActionsPanel.getByRole('button', { name: 'Create share' }).click()
+		await expect(sharingTab.locator('.sharing-entry')).toHaveCount(2)
+		expect(await collective.getShares(page)).toHaveLength(2)
 	})
 
 	test('Fails to create share with weak password', async ({ page }) => {
