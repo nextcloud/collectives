@@ -108,6 +108,28 @@ test.describe('Collective share', () => {
 		expect((await share.updateData()).label).toBe('')
 	})
 
+	test('Make share editable with the keyboard', async ({ page, collective, pageSidebar }) => {
+		await collective.createShare({ page })
+		await collective.openCollective()
+		const sharingTab = await pageSidebar.openSidebarTab('Sharing')
+		const trigger = sharingTab.locator('.share-select').getByRole('button', { name: 'View only' })
+
+		// The permission menu is in the tab order, right before the copy button
+		await sharingTab.getByRole('button', { name: /^Copy public link of/ }).focus()
+		await page.keyboard.press('Shift+Tab')
+		await expect(trigger).toBeFocused()
+
+		await page.keyboard.press('Enter')
+		await expect(page.getByRole('menuitemradio', { name: 'View only' })).toBeChecked()
+		await expect(page.getByRole('menuitemradio', { name: 'View only' })).toBeFocused()
+		await page.keyboard.press('ArrowDown')
+		await expect(page.getByRole('menuitemradio', { name: 'Can edit' })).toBeFocused()
+		await page.keyboard.press('Enter')
+
+		await expect(sharingTab.locator('.share-select').getByRole('button', { name: 'Can edit' })).toBeVisible()
+		await expect.poll(async () => (await collective.getShares(page))[0].data.editable).toBe(true)
+	})
+
 	test('Generate QR code of share link', async ({ page, collective, pageSidebar }) => {
 		await collective.createShare({ page })
 		await collective.openCollective()
