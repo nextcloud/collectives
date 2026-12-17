@@ -57,7 +57,7 @@ class CollectiveGarbageCollector {
 			return 0;
 		}
 
-		/** @var array<string, int> $previouslyOrphaned */
+		/** @var array<array-key, int> $previouslyOrphaned */
 		$previouslyOrphaned = $this->appConfig->getValueArray('collectives', ConfigLexicon::ORPHANED_COLLECTIVES, lazy: true);
 		$now = $this->timeFactory->getTime();
 		$stillOrphaned = [];

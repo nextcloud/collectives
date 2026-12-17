@@ -16,7 +16,7 @@ use OCP\Files\Storage\IStorageFactory;
 
 class CollectiveMountPoint extends MountPoint implements ISystemMountPoint {
 	public function __construct(
-		private readonly ?int $folderId,
+		private readonly int $folderId,
 		private readonly CollectiveFolderManager $collectiveFolderManager,
 		Storage $storage,
 		string $mountPoint,

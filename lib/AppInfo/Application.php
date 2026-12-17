@@ -58,7 +58,6 @@ use OCP\Files\IMimeTypeLoader;
 use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use OCP\SetupCheck\ISetupCheck;
 use OCP\Share\Events\ShareDeletedEvent;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -145,14 +144,8 @@ class Application extends App implements IBootstrap {
 			$context->registerDashboardWidget(RecentPagesWidget::class);
 		}
 
-		if (method_exists($context, 'registerTeamResourceProvider')) {
-			$context->registerTeamResourceProvider(CollectiveTeamResourceProvider::class);
-		}
-
-		if (interface_exists(ISetupCheck::class) && method_exists($context, 'registerSetupCheck')) {
-			/** @psalm-suppress MissingDependency */
-			$context->registerSetupCheck(CirclesAppIsEnableCheck::class);
-		}
+		$context->registerTeamResourceProvider(CollectiveTeamResourceProvider::class);
+		$context->registerSetupCheck(CirclesAppIsEnableCheck::class);
 
 		$context->registerService(SluggerInterface::class, fn () => new AsciiSlugger(), false);
 	}

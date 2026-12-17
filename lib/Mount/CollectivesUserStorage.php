@@ -40,6 +40,7 @@ class CollectivesUserStorage extends Common {
 		throw new ForbiddenException('This request is not allowed to access the filesystem', false);
 	}
 
+	/** @psalm-suppress ImplementedReturnTypeMismatch */
 	public function opendir(string $path): IteratorDirectory {
 		return new IteratorDirectory();
 	}

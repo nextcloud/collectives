@@ -513,7 +513,7 @@ class PageService {
 		// Collect file data and file IDs
 		$fileData = [];
 		foreach ($trashNodes as $node) {
-			$pathParts = pathInfo($node->getName());
+			$pathParts = pathinfo($node->getName());
 			$filename = $pathParts['filename'];
 			$timestamp = ltrim($pathParts['extension'], 'd');
 
