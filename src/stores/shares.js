@@ -3,19 +3,26 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import { showError, TOAST_UNDO_TIMEOUT } from '@nextcloud/dialogs'
+import { t } from '@nextcloud/l10n'
 import { useLocalStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import * as api from '../apis/collectives/index.js'
+import { flushOnPageHide, PendingActions } from '../util/pendingActions.ts'
 import { useCollectivesStore } from './collectives.js'
 import { useRootStore } from './root.js'
 
 const STORE_PREFIX = 'collectives/pinia/shares/'
+
+const pendingDeletions = new PendingActions(TOAST_UNDO_TIMEOUT)
+flushOnPageHide(pendingDeletions)
 
 export const useSharesStore = defineStore('shares', {
 	state: () => ({
 		allShares: useLocalStorage(STORE_PREFIX + 'allShares', {}),
 		// IDs of pages per collective whose shares got loaded, 0 for the collective itself
 		loadedPageIds: useLocalStorage(STORE_PREFIX + 'loadedPageIds', {}),
+		pendingDeletionIds: [],
 	}),
 
 	getters: {
@@ -25,7 +32,8 @@ export const useSharesStore = defineStore('shares', {
 		},
 
 		shares: (state) => {
-			return state.allShares[state.collectiveId] || []
+			return (state.allShares[state.collectiveId] || [])
+				.filter((s) => !state.pendingDeletionIds.includes(s.id))
 		},
 
 		sharesByPageId: (state) => {
@@ -66,11 +74,12 @@ export const useSharesStore = defineStore('shares', {
 			if (!this.allShares[this.collectiveId]) {
 				this.allShares[this.collectiveId] = []
 			}
-			const idx = this.shares.findIndex((s) => s.id === share.id)
+			const shares = this.allShares[this.collectiveId]
+			const idx = shares.findIndex((s) => s.id === share.id)
 			if (idx === -1) {
-				this.allShares[this.collectiveId].unshift(share)
+				shares.unshift(share)
 			} else {
-				this.allShares[this.collectiveId].splice(idx, 1, share)
+				shares.splice(idx, 1, share)
 			}
 		},
 
@@ -106,21 +115,51 @@ export const useSharesStore = defineStore('shares', {
 		},
 
 		/**
-		 * Delete a public collective/page share
+		 * Hide a public collective/page share and delete it once it can't be undone anymore
+		 *
+		 * The deletion runs early if the page gets hidden or closed.
 		 *
 		 * @param {object} share the share to be deleted
+		 * @param {string} message message of the undo toast
 		 */
-		async deleteShare(share) {
-			const collectivesStore = useCollectivesStore()
-			const collectiveId = collectivesStore.currentCollective.id
-			const rootStore = useRootStore()
-			rootStore.load('unshare')
-			await api.deleteShare(share)
-			const idx = this.shares.findIndex((s) => s.id === share.id)
-			if (idx !== -1) {
-				this.allShares[collectiveId]?.splice(idx, 1)
+		deleteShareWithUndo(share, message) {
+			if (!this.pendingDeletionIds.includes(share.id)) {
+				this.pendingDeletionIds.push(share.id)
 			}
-			rootStore.done('unshare')
+			pendingDeletions.scheduleWithUndo(
+				share.id,
+				message,
+				(unloading) => this._deleteShare(share, unloading),
+				() => this._removePendingDeletionId(share.id),
+			)
+		},
+
+		async _deleteShare(share, unloading) {
+			try {
+				if (unloading) {
+					await api.deleteShareKeepalive(share)
+				} else {
+					await api.deleteShare(share)
+				}
+				const shares = this.allShares[share.collectiveId]
+				const idx = shares?.findIndex((s) => s.id === share.id) ?? -1
+				if (idx !== -1) {
+					shares.splice(idx, 1)
+				}
+			} catch (error) {
+				console.error('Failed to unshare', error)
+				const responseError = error.response?.data?.ocs?.meta?.message ?? ''
+				showError(t('collectives', 'Failed to unshare: {responseError}', { responseError }))
+			} finally {
+				this._removePendingDeletionId(share.id)
+			}
+		},
+
+		_removePendingDeletionId(id) {
+			const idx = this.pendingDeletionIds.indexOf(id)
+			if (idx !== -1) {
+				this.pendingDeletionIds.splice(idx, 1)
+			}
 		},
 	},
 })

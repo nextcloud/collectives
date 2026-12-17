@@ -15,6 +15,6 @@ import type { Page } from '@playwright/test'
  * @param type - Type of the toast
  * @param text - Text the toast contains
  */
-export function getToast(page: Page, type: 'success' | 'error', text: string | RegExp) {
-	return page.getByRole(type === 'error' ? 'alert' : 'status').filter({ hasText: text })
+export function getToast(page: Page, type: 'success' | 'error' | 'undo', text: string | RegExp) {
+	return page.getByRole(type === 'success' ? 'status' : 'alert').filter({ hasText: text })
 }

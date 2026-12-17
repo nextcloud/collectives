@@ -550,7 +550,7 @@ export default {
 
 		...mapActions(useSharesStore, [
 			'createShare',
-			'deleteShare',
+			'deleteShareWithUndo',
 			'updateShare',
 		]),
 
@@ -767,27 +767,17 @@ export default {
 			}
 		},
 
-		async onDelete() {
+		onDelete() {
 			if (this.loading) {
 				return
 			}
 
-			try {
-				this.loading = true
-				this.open = false
-				await this.deleteShare(this.share)
-				const message = this.isPageShare
-					? t('collectives', 'Page "{name}" has been unshared', { name: this.currentPage.title })
-					: t('collectives', 'Collective "{name}" has been unshared', { name: this.currentCollective.name })
-				showSuccess(message)
-			} catch (error) {
-				console.error('Failed to unshare', error)
-				const responseError = error.response?.data?.ocs.meta.message
-				showError(t('collectives', 'Failed to unshare: {responseError}', { responseError }))
-				this.open = true
-			} finally {
-				this.loading = false
-			}
+			this.open = false
+			const share = this.share
+			const message = this.isPageShare
+				? t('collectives', 'Page "{name}" has been unshared', { name: this.currentPage.title })
+				: t('collectives', 'Collective "{name}" has been unshared', { name: this.currentCollective.name })
+			this.deleteShareWithUndo(share, message)
 		},
 
 		// Copied from `apps/files_sharing/src/utils/GeneratePassword.js`

@@ -4,6 +4,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { keepaliveOcsRequest } from '../keepaliveRequest.ts'
 import { apiUrl } from './urls.js'
 
 /**
@@ -107,4 +108,16 @@ export function updateShare(share) {
  */
 export function deleteShare(share) {
 	return axios.delete(shareUrl(share))
+}
+
+/**
+ * Delete a public collective share with a request that outlives the page
+ *
+ * @param {object} share Share to delete
+ * @param {number} share.collectiveId Id of the collective
+ * @param {number} share.pageId Id of the collective
+ * @param {string} share.token Token of the share to be deleted
+ */
+export function deleteShareKeepalive(share) {
+	return keepaliveOcsRequest('DELETE', shareUrl(share))
 }
