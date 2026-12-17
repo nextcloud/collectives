@@ -57,7 +57,7 @@ class CreateCollective extends Command {
 
 		[, $info] = $this->collectiveService->createCollective($userId, $lang, $name);
 
-		$output->writeln('<info>' . $info ?: 'done.' . '</info>');
+		$output->writeln('<info>' . ($info ?: 'done.') . '</info>');
 		return 0;
 	}
 }
