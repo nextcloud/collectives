@@ -61,4 +61,25 @@ class PageInfoTest extends TestCase {
 		self::assertEquals('path - to', $pageInfo->getFilePathString());
 		self::assertEquals($fileCollectivePath, $pageInfo->getCollectivePath());
 	}
+
+	public static function filePathStringProvider(): array {
+		return [
+			'empty path' => ['', ''],
+			'top level' => ['page', ''],
+			'absolute top level' => ['/page', ''],
+			'subfolder' => ['path/to/page', 'path - to'],
+			'folder named 0' => ['0/page', '0'],
+			'nested folder named 0' => ['path/0/page', 'path - 0'],
+		];
+	}
+
+	/**
+	 * @dataProvider filePathStringProvider
+	 */
+	public function testGetFilePathString(string $filePath, string $expected): void {
+		$pageInfo = new PageInfo();
+		$pageInfo->setFilePath($filePath);
+
+		self::assertEquals($expected, $pageInfo->getFilePathString());
+	}
 }
