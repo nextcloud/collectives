@@ -1,5 +1,40 @@
 # Changelog
 
+## 4.9.0 - 2026.12.17
+
+### ✨New
+* 🔒 Shares: allow to name share links with a label. (#1188)
+* 🔒 Shares: show a QR code for share links. (#1188)
+* 🔒 Shares: list share links of other members and allow admins to delete them. (#2329)
+* 📋 Log collective lifecycle, permission changes and page deletions to the admin audit log.
+* 🖨️ Print: allow to select the pages to print. (#463)
+* 🗑️ Trash: add occ command to restore trashed pages and their subpages.
+
+### 🐛Fixes
+* 🔒 Shares: delete share links of users removed from a collective.
+* 🔒 Shares: allow to undo deleting a share link.
+* 👥 Teams: don't create a team folder for collectives. (#2952)
+* 📴 Offline: show offline state and refetch page content when back online.
+* 📴 Offline: don't replace the cached app with login redirects or shares.
+* 🐛 Page: handle failed page content fetches, also in print and version views.
+* 🖨️ Print: align page titles with page text and avoid blank sheets.
+* 🖨️ Print: don't wait for images that failed to load.
+* 🔎 Page picker: link the landing page to the collective path. (#2709)
+* 📎 Attachments: insert dropped attachments as block images.
+* 💄 Page: keep the title bar clear of the page list toggle.
+* 💄 Page: update the title bar when the page got renamed elsewhere.
+* 💄 Page list: scroll to the active page when navigating within the app.
+* 🐛 Page list: keep a single polling interval.
+* 📁 Files: path boundary when detecting collective folders. Thanks @joshtrichards.
+
+### 🌎Translations
+* 🗣️ Translation updates from Transifex. Thanks to all contributors.
+
+### 🚧Updates & Tooling
+* ⬆️ Update NPM dependencies.
+* ⬆️ Update PHP composer dependencies.
+
+
 ## 4.8.0 - 2026.11.04
 
 ### ✨New
