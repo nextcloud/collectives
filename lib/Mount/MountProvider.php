@@ -11,6 +11,7 @@ namespace OCA\Collectives\Mount;
 
 use Exception;
 use OC\Files\Cache\Cache;
+use OC\Files\Filesystem;
 use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Fs\UserFolderHelper;
 use OCA\Collectives\Service\CircleException;
@@ -22,6 +23,8 @@ use OCP\App\IAppManager;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Config\IMountProvider;
 use OCP\Files\Config\IMountProviderCollection;
+use OCP\Files\Config\IPartialMountProvider;
+use OCP\Files\Config\MountProviderArgs;
 use OCP\Files\IMimeTypeLoader;
 use OCP\Files\Mount\IMountPoint;
 use OCP\Files\NotFoundException as FilesNotFoundException;
@@ -33,7 +36,7 @@ use OCP\IUserSession;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Log\LoggerInterface;
 
-class MountProvider implements IMountProvider {
+class MountProvider implements IMountProvider, IPartialMountProvider {
 	public function __construct(
 		private readonly CollectiveHelper $collectiveHelper,
 		private readonly CollectiveFolderManager $collectiveFolderManager,
@@ -139,6 +142,87 @@ class MountProvider implements IMountProvider {
 			$this->log($e);
 			return [];
 		}
+	}
+
+	/**
+	 * @param non-empty-list<MountProviderArgs> $mountProviderArgs
+	 * @return array<string, IMountPoint>
+	 */
+	public function getMountsForPath(string $setupPathHint, bool $forChildren, array $mountProviderArgs, IStorageFactory $loader): array {
+		$user = $mountProviderArgs[0]->mountInfo->getUser();
+		if (!$this->isEnabledForUser($user)) {
+			return [];
+		}
+
+		$userMountPoint = self::formatMountPoint('/' . $user->getUID() . '/files' . $this->userFolderHelper->getUserFolderSetting($user->getUID()));
+
+		$mounts = [];
+		/** @var array<int, MountProviderArgs> $collectiveArgs */
+		$collectiveArgs = [];
+		try {
+			foreach ($mountProviderArgs as $mountProviderArg) {
+				$mountPoint = $mountProviderArg->mountInfo->getMountPoint();
+				if ($mountPoint === $userMountPoint) {
+					$mounts[$mountPoint] = new CollectivesUserMountPoint($mountPoint, null, $loader);
+					continue;
+				}
+
+				$collectiveId = $this->collectiveFolderManager->getCollectiveIdFromRootCacheEntry($mountProviderArg->cacheEntry);
+				if ($collectiveId !== null) {
+					$collectiveArgs[$collectiveId] = $mountProviderArg;
+				}
+			}
+
+			if ($collectiveArgs === []) {
+				return $mounts;
+			}
+
+			$collectives = $this->collectiveHelper->getCollectivesForUser($user->getUID(), true, false);
+		} catch (ContainerExceptionInterface|MissingDependencyException|NotFoundException|NotPermittedException|CircleException|FilesNotFoundException $e) {
+			$this->log($e);
+			return $mounts;
+		}
+
+		$isShare = $this->userSession->getUser() === null;
+		foreach ($collectives as $collective) {
+			$mountProviderArg = $collectiveArgs[$collective->getId()] ?? null;
+			if ($mountProviderArg === null) {
+				continue;
+			}
+
+			// Skip if the collective got renamed or the user folder setting changed
+			$mountPoint = self::formatMountPoint($userMountPoint . $collective->getName());
+			if ($mountProviderArg->mountInfo->getMountPoint() !== $mountPoint) {
+				continue;
+			}
+
+			try {
+				$mount = $this->collectiveFolderManager->getMount(
+					$collective->getId(),
+					$mountPoint,
+					$collective->getUserPermissions($isShare),
+					$mountProviderArg->cacheEntry,
+					$loader,
+					$user,
+				);
+			} catch (Exception $e) {
+				$this->log($e);
+				continue;
+			}
+
+			if ($mount !== null) {
+				$mounts[$mountPoint] = $mount;
+			}
+		}
+
+		return $mounts;
+	}
+
+	/**
+	 * Same format as {@see \OC\Files\Mount\MountPoint::getMountPoint()}
+	 */
+	private static function formatMountPoint(string $path): string {
+		return rtrim(Filesystem::normalizePath($path), '/') . '/';
 	}
 
 	private function isEnabledForUser(IUser $user): bool {
