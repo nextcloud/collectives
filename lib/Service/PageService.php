@@ -15,6 +15,7 @@ use OCA\Collectives\Db\Page;
 use OCA\Collectives\Db\PageLinkMapper;
 use OCA\Collectives\Db\PageMapper;
 use OCA\Collectives\Db\TagMapper;
+use OCA\Collectives\Fs\MarkdownHelper;
 use OCA\Collectives\Fs\NodeHelper;
 use OCA\Collectives\Fs\UserFolderHelper;
 use OCA\Collectives\Model\PageInfo;
@@ -28,6 +29,7 @@ use OCP\Files\InvalidPathException;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException as FilesNotFoundException;
 use OCP\Files\NotPermittedException as FilesNotPermittedException;
+use OCP\IDateTimeZone;
 use OCP\IUserManager;
 use OCP\Lock\LockedException;
 use OCP\Server;
@@ -56,6 +58,7 @@ class PageService {
 		private readonly PageLinkMapper $pageLinkMapper,
 		private readonly PageInfoTreeBuilderFactory $pageInfoTreeBuilderFactory,
 		private readonly NotificationService $notificationService,
+		private readonly IDateTimeZone $dateTimeZone,
 	) {
 		try {
 			$this->pushQueue = $container->get(IQueue::class);
@@ -674,10 +677,40 @@ class PageService {
 			if (!$this->isInTemplateFolder($collectiveId, $templateId, $userId)) {
 				throw new NotFoundException('Template ' . $templateId . ' not found in collective ' . $collectiveId);
 			}
-			return $this->copy($collectiveId, $templateId, $parentId, $safeTitle, 0, $userId);
+			$vars = $this->buildPlaceholderVars($folder, $collectiveId, $userId);
+
+			$templateInfo = $this->findByFileId($collectiveId, $templateId, $userId);
+			$resolvedTitle = MarkdownHelper::processPlaceholders($templateInfo->getTitle(), $vars);
+			$safeTitle = $this->nodeHelper->sanitiseFilename($resolvedTitle, $defaultTitle ?: self::DEFAULT_PAGE_TITLE);
+
+			$pageInfo = $this->copy($collectiveId, $templateId, $parentId, $safeTitle, 0, $userId);
+			$newFile = $this->nodeHelper->getFilebyId($folder, $pageInfo->getId());
+			$this->applyTemplateContent($newFile, $vars);
+
+			return $pageInfo;
 		}
 
 		return $this->newPage($collectiveId, $folder, $filename, $userId, $title, $content);
+	}
+
+	private function buildPlaceholderVars(Folder $folder, int $collectiveId, string $userId): array {
+		$now = new \DateTime('now', $this->dateTimeZone->getTimeZone());
+		return [
+			'date' => $now->format('Y-m-d'),
+			'time' => $now->format('H:i'),
+			'datetime' => $now->format('Y-m-d H:i'),
+			'collective' => $this->getCollective($collectiveId, $userId)->getName(),
+			'parent' => $folder->getName(),
+			'#' => (string)(count($this->getPagesFromFolder($collectiveId, $folder, $userId))),
+		];
+	}
+
+	private function applyTemplateContent(File $file, array $vars): void {
+		$content = $file->getContent();
+		$newContent = MarkdownHelper::processPlaceholders($content, $vars);
+		if ($newContent !== $content) {
+			$file->putContent($newContent);
+		}
 	}
 
 	/**

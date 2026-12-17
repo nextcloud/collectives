@@ -25,3 +25,4 @@ cypress/videos/
 /playwright-report/
 /test-results/
 CLAUDE.md
+.vscode
