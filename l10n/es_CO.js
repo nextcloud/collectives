@@ -2,6 +2,7 @@ OC.L10N.register(
     "collectives",
     {
     "You are not allowed to share %s" : "No tienes permitido compartir %s",
+    "Share not found" : "No se encontró el elemento compartido",
     "Share link" : "Compartir enlace",
     "Settings" : "Configuraciones ",
     "Back" : "Atrás",

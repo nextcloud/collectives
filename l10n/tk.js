@@ -21,7 +21,6 @@ OC.L10N.register(
     "Favorites" : "Halanýanlar",
     "Home" : "Baş sahypa",
     "Favorite" : "Halaýan",
-    "Share link ({label})" : "({label})Baglanyşyk paýlaş",
     "Share link ({index})" : "({index})Baglanyşyk paýlaş",
     "Set password" : "Paroly düzüň",
     "Password" : "Açarsöz",

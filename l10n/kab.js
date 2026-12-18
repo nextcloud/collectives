@@ -38,7 +38,6 @@ OC.L10N.register(
     "Home" : "Amager",
     "Favorite" : "Menyif",
     "Page not found" : "Ulac asebter",
-    "Share link ({label})" : "Bḍu aseɣwen ({label})",
     "Share link ({index})" : "Bḍu aseɣwen ({index})",
     "View only" : "Askan kan",
     "Set password" : "Sbadu awal uffir",

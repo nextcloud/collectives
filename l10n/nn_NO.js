@@ -1,6 +1,7 @@
 OC.L10N.register(
     "collectives",
     {
+    "Share not found" : "Fann ikkje delinga",
     "Share link" : "Del lenkje",
     "Settings" : "Innstillingar",
     "Notifications" : "Varsel",
