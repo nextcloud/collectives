@@ -1053,6 +1053,10 @@ namespace OCA\Text\Event {
 	}
 }
 
+namespace OCP\Common\Exception {
+	class NotPermittedException extends \Exception {}
+}
+
 namespace OCP\Teams {
 	class TeamFolder {}
 
@@ -1061,12 +1065,21 @@ namespace OCP\Teams {
 		 * @return list<TeamResource>
 		 * @since 36.0.0
 		 */
-		public function getOwnedByTeam(string $teamId, string $userId, bool $isAdmin, ?TeamFolder $folder): array;
+		public function getOwnedByTeam(string $teamId, array $resourceIds): array;
+
+		/**
+		 * @return list<array{id: string, label: string}>
+		 * @since 36.0.0
+		 */
+		public function getCreateActions(string $teamId, string $userId, ?TeamFolder $folder): array;
 
 		/** @since 36.0.0 */
-		public function canCreateResource(string $teamId, string $userId, bool $isAdmin, ?TeamFolder $folder): bool;
+		public function createResourceForAction(string $actionId, string $teamId, string $teamName, string $userId, ?TeamFolder $folder): TeamResource;
 
 		/** @since 36.0.0 */
-		public function createResource(string $teamId, string $teamName, string $userId, bool $isAdmin, ?TeamFolder $folder): string;
+		public function renameResource(string $teamId, string $resourceId, string $userId, string $name): TeamResource;
+
+		/** @since 36.0.0 */
+		public function deleteResource(string $teamId, string $resourceId, string $userId): void;
 	}
 }

@@ -150,14 +150,12 @@ class Application extends App implements IBootstrap {
 			$context->registerDashboardWidget(RecentPagesWidget::class);
 		}
 
-		if (method_exists($context, 'registerTeamResourceProvider')) {
-			$provider = interface_exists(ITeamOwnedResourceProvider::class)
-				? CollectiveTeamOwnedResourceProvider::class
-				: CollectiveTeamResourceProvider::class;
-			$context->registerTeamResourceProvider($provider);
-		}
+		$provider = interface_exists(ITeamOwnedResourceProvider::class)
+			? CollectiveTeamOwnedResourceProvider::class
+			: CollectiveTeamResourceProvider::class;
+		$context->registerTeamResourceProvider($provider);
 
-		if (interface_exists(ISetupCheck::class) && method_exists($context, 'registerSetupCheck')) {
+		if (interface_exists(ISetupCheck::class)) {
 			/** @psalm-suppress MissingDependency */
 			$context->registerSetupCheck(CirclesAppIsEnableCheck::class);
 		}
