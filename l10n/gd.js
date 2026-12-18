@@ -22,7 +22,6 @@ OC.L10N.register(
     "Favorites" : "Annsachdan",
     "Home" : "Dachaigh",
     "Favorite" : "Annsachd",
-    "Share link ({label})" : "Ceangal co-roinnidh ({label})",
     "Share link ({index})" : "Ceangal co-roinnidh ({index})",
     "Set password" : "Suidhich facal-faire",
     "Password" : "Facal-faire",

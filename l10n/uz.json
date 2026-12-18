@@ -1,4 +1,5 @@
 { "translations": {
+    "Share not found" : "Ulashish topilmadi",
     "Off" : "Oʻchirilgan",
     "Share link" : "Share link",
     "Settings" : "Sozlamalar",
@@ -33,7 +34,6 @@
     "Home" : "Uy",
     "Favorite" : "Favorite",
     "Page not found" : "Sahifa topilmadi",
-    "Share link ({label})" : "Havolani ulashish ({label})",
     "Share link ({index})" : "Havolani ulashish ({index})",
     "Can edit" : "Can edit",
     "Password" : "Password",

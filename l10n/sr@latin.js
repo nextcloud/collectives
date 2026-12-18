@@ -1,6 +1,7 @@
 OC.L10N.register(
     "collectives",
     {
+    "Share not found" : "Deljenje nije nađeno",
     "Share link" : "Podeli vezu",
     "Settings" : "Поставке",
     "Back" : "Nazad",

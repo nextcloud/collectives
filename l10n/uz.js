@@ -1,6 +1,7 @@
 OC.L10N.register(
     "collectives",
     {
+    "Share not found" : "Ulashish topilmadi",
     "Off" : "Oʻchirilgan",
     "Share link" : "Share link",
     "Settings" : "Sozlamalar",
@@ -35,7 +36,6 @@ OC.L10N.register(
     "Home" : "Uy",
     "Favorite" : "Favorite",
     "Page not found" : "Sahifa topilmadi",
-    "Share link ({label})" : "Havolani ulashish ({label})",
     "Share link ({index})" : "Havolani ulashish ({index})",
     "Can edit" : "Can edit",
     "Password" : "Password",

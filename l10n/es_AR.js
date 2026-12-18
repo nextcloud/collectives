@@ -34,7 +34,6 @@ OC.L10N.register(
     "Home" : "Casa",
     "Favorite" : "Favorito",
     "Page not found" : "Página no encontrada",
-    "Share link ({label})" : "Compartir link ({label})",
     "Share link ({index})" : "Compartir link ({index})",
     "View only" : "Solo ver",
     "Can edit" : "Puede editar",
