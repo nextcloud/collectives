@@ -20,6 +20,8 @@ OC.L10N.register(
     "Delete" : "Obriši",
     "Rename" : "Preimenuj",
     "Templates" : "Šabloni",
+    "Remove from favorites" : "Izbaci iz omiljenih",
+    "Add to favorites" : "Dodaj u omiljene",
     "Download" : "Preuzmi",
     "Title" : "Naslov",
     "Open sidebar" : "Otvori bočnu traku",

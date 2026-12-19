@@ -118,6 +118,7 @@ OC.L10N.register(
     "Can edit" : "Може да се редактира",
     "Cannot copy, please copy the link manually" : "Не може да се копира, моля, копирайте връзката ръчно",
     "Copy public link to clipboard" : "Копиране на публична връзка в клипборда",
+    "Copy public link of \"{title}\" to clipboard" : "Копиране на публичната връзка на „{title}“ в клипборда",
     "Error generating password from password policy" : "Грешка при генериране на парола от политиката за пароли",
     "Create a new share link" : "Създаване на нова връзка за споделяне",
     "Please enter the following required information before creating the share" : "Моля, въведете следната необходима информация, преди да създадете споделянето",
