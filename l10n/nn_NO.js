@@ -25,6 +25,7 @@ OC.L10N.register(
     "Delete" : "Slett",
     "Rename" : "Endra namn",
     "Templates" : "Malar",
+    "Remove from favorites" : "Fjern frå favorittar",
     "Add to favorites" : "Legg til i favorittar",
     "Download" : "Last ned",
     "Title" : "Tittel",
