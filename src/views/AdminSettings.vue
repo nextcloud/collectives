@@ -30,6 +30,9 @@
 				{{ t('collectives', 'Enable publish feature') }}
 			</NcCheckboxRadioSwitch>
 			<template v-if="isPublishFeatureEnabled">
+				<h3 class="publish-settings__heading">
+					{{ t('collectives', 'Publish service') }}
+				</h3>
 				<NcTextField
 					id="staticSiteGeneratorUrl"
 					v-model="staticSiteGeneratorUrl"
@@ -57,6 +60,20 @@
 					role="status">
 					{{ healthResult.message }}
 				</p>
+				<h3 class="publish-settings__heading">
+					{{ t('collectives', 'Limits') }}
+				</h3>
+				<NcTextField
+					id="staticSiteMaxSize"
+					v-model="staticSiteMaxSize"
+					name="staticSiteMaxSize"
+					type="number"
+					min="1"
+					:label="t('collectives', 'Maximum website size in MiB')"
+					:error="staticSiteMaxSizeError"
+					:helperText="staticSiteMaxSizeHint"
+					@keydown.enter="saveStaticSiteMaxSize"
+					@blur="saveStaticSiteMaxSize" />
 			</template>
 		</div>
 	</NcSettingsSection>
@@ -75,12 +92,14 @@ import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { checkStaticSiteGeneratorHealth } from '../apis/collectives/staticSites.js'
 import { isValidStaticSiteGeneratorUrl } from '../util/staticSiteGeneratorUrl.js'
+import { bytesToMebibytes, isPositiveInteger, mebibytesToBytes } from '../util/staticSiteLimits.js'
 
 interface AdminSettingsState {
 	default_user_folder: string
 	publish_enabled: boolean
 	static_site_generator_url: string
 	static_site_generator_token: string
+	static_site_max_size: number
 }
 
 const adminSettings = loadState<AdminSettingsState>('collectives', 'adminSettings')
@@ -92,6 +111,8 @@ const staticSiteGeneratorUrl = ref(adminSettings.static_site_generator_url)
 // A saved token is only provided as placeholder
 let originalStaticSiteGeneratorToken = adminSettings.static_site_generator_token
 const staticSiteGeneratorToken = ref(adminSettings.static_site_generator_token)
+let originalStaticSiteMaxSize = String(bytesToMebibytes(adminSettings.static_site_max_size))
+const staticSiteMaxSize = ref(originalStaticSiteMaxSize)
 const isCheckingHealth = ref(false)
 const healthResult = ref<{ success: boolean, message: string } | null>(null)
 
@@ -114,6 +135,16 @@ const staticSiteGeneratorUrlHint = computed(() => {
 	return staticSiteGeneratorUrlError.value
 		? t('collectives', 'URL starting with "https://" or "http://" is expected')
 		: ''
+})
+
+const staticSiteMaxSizeError = computed(() => {
+	return !isPositiveInteger(staticSiteMaxSize.value)
+})
+
+const staticSiteMaxSizeHint = computed(() => {
+	return staticSiteMaxSizeError.value
+		? t('collectives', 'Whole number of at least 1 is expected')
+		: t('collectives', 'Total size of all pages and attachments of a website')
 })
 
 /**
@@ -175,6 +206,22 @@ function saveStaticSiteGeneratorToken() {
 }
 
 /**
+ * Saves the static_site_max_size setting to the server in bytes
+ */
+function saveStaticSiteMaxSize() {
+	const maxSize = String(staticSiteMaxSize.value).trim()
+	if (staticSiteMaxSizeError.value || originalStaticSiteMaxSize === maxSize) {
+		return
+	}
+	globalThis.OCP.AppConfig.setValue('collectives', 'static_site_max_size', String(mebibytesToBytes(Number(maxSize))), {
+		success() {
+			originalStaticSiteMaxSize = maxSize
+			showSuccess(t('collectives', 'Saved maximum website size'))
+		},
+	})
+}
+
+/**
  * Checks whether the static site generator is reachable with the saved settings
  */
 async function checkHealth() {
@@ -202,6 +249,11 @@ async function checkHealth() {
 
 .publish-settings > :deep(.input-field) {
 	width: 100%;
+}
+
+.publish-settings__heading {
+	margin-block: calc(var(--default-grid-baseline) * 2) 0;
+	font-size: 1.1em;
 }
 
 /* Align the switch with the fields below despite its inner padding */

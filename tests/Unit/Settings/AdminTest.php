@@ -57,4 +57,14 @@ class AdminTest extends TestCase {
 
 		self::assertSame('', $this->initialState['adminSettings']['static_site_generator_token']);
 	}
+
+	public function testMaxSizeIsProvidedInBytes(): void {
+		$this->appConfig->method('getValueInt')
+			->with('collectives', ConfigLexicon::STATIC_SITE_MAX_SIZE, ConfigLexicon::STATIC_SITE_MAX_SIZE_DEFAULT)
+			->willReturn(50 * 1024 * 1024);
+
+		$this->admin->getForm();
+
+		self::assertSame(50 * 1024 * 1024, $this->initialState['adminSettings']['static_site_max_size']);
+	}
 }
