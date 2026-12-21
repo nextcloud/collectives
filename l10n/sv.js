@@ -148,7 +148,7 @@ OC.L10N.register(
     "Add members" : "Lägg till medlemmar",
     "Go back" : "Gå tillbaka",
     "Delete template and subpages" : "Ta bort mall och undersidor",
-    "Delete" : "Radera",
+    "Delete" : "Ta bort",
     "Could not save emoji for template" : "Det gick inte att spara emojin för mallen",
     "Could not rename template" : "Det gick inte att byta namn på mallen",
     "Select emoji for template" : "Välj emoji för mallen",
