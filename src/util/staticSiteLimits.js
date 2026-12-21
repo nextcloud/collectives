@@ -7,6 +7,9 @@ import { loadState } from '@nextcloud/initial-state'
 
 const BYTES_PER_MEBIBYTE = 1024 * 1024
 
+// 1 TiB, keeps the size in bytes far below the integer limits of JavaScript and PHP
+export const STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES = 1024 * 1024
+
 /**
  * @param {number} bytes size in bytes
  * @return {number} size in MiB, rounded down to whole MiB
@@ -25,10 +28,11 @@ export function mebibytesToBytes(mebibytes) {
 
 /**
  * @param {string|number} value the value of a number input
- * @return {boolean} whether the value is an integer of at least 1
+ * @param {number} max the largest accepted value
+ * @return {boolean} whether the value is an integer between 1 and max
  */
-export function isPositiveInteger(value) {
-	return /^\d+$/.test(String(value).trim()) && Number(value) >= 1
+export function isPositiveInteger(value, max = Number.MAX_SAFE_INTEGER) {
+	return /^\d+$/.test(String(value).trim()) && Number(value) >= 1 && Number(value) <= max
 }
 
 /**

@@ -109,7 +109,7 @@ class ConfigLexicon implements ILexicon {
 				type: ValueType::INT,
 				defaultRaw: self::STATIC_SITE_MAX_COUNT_DEFAULT,
 				definition: 'Maximum number of static sites per collective',
-				lazy: true,
+				lazy: false,
 				note: 'Static sites that are being deleted are not counted.',
 			),
 			new Entry(

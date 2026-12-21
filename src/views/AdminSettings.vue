@@ -78,6 +78,7 @@
 					name="staticSiteMaxSize"
 					type="number"
 					min="1"
+					:max="STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES"
 					:label="t('collectives', 'Maximum website size in MiB')"
 					:error="staticSiteMaxSizeError"
 					:helperText="staticSiteMaxSizeHint"
@@ -112,7 +113,7 @@ import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { checkStaticSiteGeneratorHealth } from '../apis/collectives/staticSites.js'
 import { isValidStaticSiteGeneratorUrl } from '../util/staticSiteGeneratorUrl.js'
-import { bytesToMebibytes, isPositiveInteger, mebibytesToBytes } from '../util/staticSiteLimits.js'
+import { bytesToMebibytes, isPositiveInteger, mebibytesToBytes, STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES } from '../util/staticSiteLimits.js'
 
 interface AdminSettingsState {
 	default_user_folder: string
@@ -174,12 +175,12 @@ const staticSiteBaseUrlHint = computed(() => {
 })
 
 const staticSiteMaxSizeError = computed(() => {
-	return !isPositiveInteger(staticSiteMaxSize.value)
+	return !isPositiveInteger(staticSiteMaxSize.value, STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES)
 })
 
 const staticSiteMaxSizeHint = computed(() => {
 	return staticSiteMaxSizeError.value
-		? t('collectives', 'Whole number of at least 1 is expected')
+		? t('collectives', 'Whole number between 1 and {max} is expected', { max: STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES })
 		: t('collectives', 'Total size of all pages and attachments of a website')
 })
 

@@ -55,6 +55,16 @@ describe('isPositiveInteger', () => {
 	})
 })
 
+describe('isPositiveInteger with max', () => {
+	test.each([
+		['1', true],
+		['10', true],
+		['11', false],
+	])('checks %j against max 10', (value, expected) => {
+		expect(isPositiveInteger(value, 10)).toBe(expected)
+	})
+})
+
 describe('getStaticSiteMaxCount', () => {
 	test.each([
 		[5, 5],

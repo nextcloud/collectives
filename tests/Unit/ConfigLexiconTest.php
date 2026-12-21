@@ -45,4 +45,26 @@ class ConfigLexiconTest extends TestCase {
 		self::assertCount(1, $entries);
 		self::assertTrue(array_values($entries)[0]->isFlagged(IAppConfig::FLAG_SENSITIVE));
 	}
+
+	/**
+	 * Keys provided as initial state on every page must not trigger loading lazy values.
+	 *
+	 * @dataProvider initialStateKeyProvider
+	 */
+	public function testInitialStateKeysAreNotLazy(string $key): void {
+		$entries = array_filter(
+			$this->lexicon->getAppConfigs(),
+			static fn (Entry $e) => $e->getKey() === $key,
+		);
+		self::assertCount(1, $entries);
+		self::assertFalse(array_values($entries)[0]->isLazy());
+	}
+
+	public static function initialStateKeyProvider(): array {
+		return [
+			[ConfigLexicon::PUBLISH_ENABLED],
+			[ConfigLexicon::STATIC_SITE_BASE_URL],
+			[ConfigLexicon::STATIC_SITE_MAX_COUNT],
+		];
+	}
 }
