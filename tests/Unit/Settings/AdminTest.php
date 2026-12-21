@@ -58,6 +58,18 @@ class AdminTest extends TestCase {
 		self::assertSame('', $this->initialState['adminSettings']['static_site_generator_token']);
 	}
 
+	public function testBaseUrlIsProvided(): void {
+		$this->appConfig->method('getValueString')
+			->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				ConfigLexicon::STATIC_SITE_BASE_URL => 'https://sites.example.org/',
+				default => $default,
+			});
+
+		$this->admin->getForm();
+
+		self::assertSame('https://sites.example.org/', $this->initialState['adminSettings']['static_site_base_url']);
+	}
+
 	public function testMaxSizeIsProvidedInBytes(): void {
 		$this->appConfig->method('getValueInt')
 			->with('collectives', ConfigLexicon::STATIC_SITE_MAX_SIZE, ConfigLexicon::STATIC_SITE_MAX_SIZE_DEFAULT)

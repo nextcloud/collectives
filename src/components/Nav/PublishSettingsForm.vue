@@ -110,7 +110,7 @@ import layoutPreviewTopnav from '../../../img/layout-preview-topnav.svg?url'
 import layoutPreviewWiki from '../../../img/layout-preview-wiki.svg?url'
 import uniqueIdMixin from '../../mixins/uniqueIdMixin.js'
 import { LAYOUT_TOPNAV, LAYOUT_WIKI, LAYOUTS } from '../../util/staticSiteLayout.js'
-import { isValidSlug, SLUG_MAX_LENGTH, STATIC_SITE_ADDRESS_PREFIX } from '../../util/staticSiteSlug.js'
+import { getStaticSiteAddressPrefix, isValidSlug, SLUG_MAX_LENGTH } from '../../util/staticSiteSlug.js'
 import {
 	THEME_BLUE,
 	THEME_GREEN,
@@ -180,7 +180,7 @@ export default {
 
 	data() {
 		return {
-			addressPrefix: STATIC_SITE_ADDRESS_PREFIX,
+			addressPrefix: getStaticSiteAddressPrefix(),
 			slugId: `publish-settings-slug-${this.uniqueId}`,
 			slugMaxLength: SLUG_MAX_LENGTH,
 			titleId: `publish-settings-title-${this.uniqueId}`,

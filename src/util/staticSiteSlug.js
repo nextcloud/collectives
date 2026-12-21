@@ -3,10 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-export const SLUG_MAX_LENGTH = 64
+import { loadState } from '@nextcloud/initial-state'
 
-// TODO(Publish): Use the base URL configured in the admin settings
-export const STATIC_SITE_ADDRESS_PREFIX = 'https://example.com/sites/'
+export const SLUG_MAX_LENGTH = 64
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -16,4 +15,11 @@ const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
  */
 export function isValidSlug(slug) {
 	return slug.length <= SLUG_MAX_LENGTH && SLUG_PATTERN.test(slug)
+}
+
+/**
+ * @return {string} the configured website base URL, ending with a single slash
+ */
+export function getStaticSiteAddressPrefix() {
+	return loadState('collectives', 'static_site_base_url').replace(/\/*$/, '/')
 }

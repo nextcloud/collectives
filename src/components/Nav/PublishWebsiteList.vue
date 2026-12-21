@@ -170,7 +170,7 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import DeleteIcon from 'vue-material-design-icons/TrashCanOutline.vue'
 import WebIcon from 'vue-material-design-icons/Web.vue'
 import CopyToClipboardMixin from '../../mixins/CopyToClipboardMixin.js'
-import { STATIC_SITE_ADDRESS_PREFIX } from '../../util/staticSiteSlug.js'
+import { getStaticSiteAddressPrefix } from '../../util/staticSiteSlug.js'
 import { hasUnpublishedChanges, staticSiteFailureReason, staticSiteState } from '../../util/staticSiteStatus.js'
 
 export default {
@@ -223,7 +223,7 @@ export default {
 		},
 
 		addressPrefix() {
-			return STATIC_SITE_ADDRESS_PREFIX
+			return getStaticSiteAddressPrefix()
 		},
 
 		steps() {

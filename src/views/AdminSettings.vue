@@ -60,6 +60,15 @@
 					role="status">
 					{{ healthResult.message }}
 				</p>
+				<NcTextField
+					id="staticSiteBaseUrl"
+					v-model="staticSiteBaseUrl"
+					name="staticSiteBaseUrl"
+					:label="t('collectives', 'Website base URL')"
+					:error="staticSiteBaseUrlError"
+					:helperText="staticSiteBaseUrlHint"
+					@keydown.enter="saveStaticSiteBaseUrl"
+					@blur="saveStaticSiteBaseUrl" />
 				<h3 class="publish-settings__heading">
 					{{ t('collectives', 'Limits') }}
 				</h3>
@@ -99,6 +108,7 @@ interface AdminSettingsState {
 	publish_enabled: boolean
 	static_site_generator_url: string
 	static_site_generator_token: string
+	static_site_base_url: string
 	static_site_max_size: number
 }
 
@@ -111,6 +121,8 @@ const staticSiteGeneratorUrl = ref(adminSettings.static_site_generator_url)
 // A saved token is only provided as placeholder
 let originalStaticSiteGeneratorToken = adminSettings.static_site_generator_token
 const staticSiteGeneratorToken = ref(adminSettings.static_site_generator_token)
+let originalStaticSiteBaseUrl = adminSettings.static_site_base_url
+const staticSiteBaseUrl = ref(adminSettings.static_site_base_url)
 let originalStaticSiteMaxSize = String(bytesToMebibytes(adminSettings.static_site_max_size))
 const staticSiteMaxSize = ref(originalStaticSiteMaxSize)
 const isCheckingHealth = ref(false)
@@ -135,6 +147,16 @@ const staticSiteGeneratorUrlHint = computed(() => {
 	return staticSiteGeneratorUrlError.value
 		? t('collectives', 'URL starting with "https://" or "http://" is expected')
 		: ''
+})
+
+const staticSiteBaseUrlError = computed(() => {
+	return staticSiteBaseUrl.value === '' || !isValidStaticSiteGeneratorUrl(staticSiteBaseUrl.value)
+})
+
+const staticSiteBaseUrlHint = computed(() => {
+	return staticSiteBaseUrlError.value
+		? t('collectives', 'URL starting with "https://" or "http://" is expected')
+		: t('collectives', 'Shown as address prefix before the website is published')
 })
 
 const staticSiteMaxSizeError = computed(() => {
@@ -201,6 +223,21 @@ function saveStaticSiteGeneratorToken() {
 			originalStaticSiteGeneratorToken = staticSiteGeneratorToken.value
 			healthResult.value = null
 			showSuccess(t('collectives', 'Saved static site generator token'))
+		},
+	})
+}
+
+/**
+ * Saves the static_site_base_url setting to the server
+ */
+function saveStaticSiteBaseUrl() {
+	if (staticSiteBaseUrlError.value || originalStaticSiteBaseUrl === staticSiteBaseUrl.value) {
+		return
+	}
+	globalThis.OCP.AppConfig.setValue('collectives', 'static_site_base_url', staticSiteBaseUrl.value, {
+		success() {
+			originalStaticSiteBaseUrl = staticSiteBaseUrl.value
+			showSuccess(t('collectives', 'Saved website base URL'))
 		},
 	})
 }
