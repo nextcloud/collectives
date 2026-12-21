@@ -66,6 +66,7 @@ class StaticSiteServiceTest extends TestCase {
 	private string $buildId = '01990000-0000-7000-8000-000000000001';
 	private int $now = 1800000000;
 	private int $maxSize = ConfigLexicon::STATIC_SITE_MAX_SIZE_DEFAULT;
+	private int $maxCount = ConfigLexicon::STATIC_SITE_MAX_COUNT_DEFAULT;
 	private bool $publishFeatureEnabled = true;
 
 	protected function setUp(): void {
@@ -83,13 +84,22 @@ class StaticSiteServiceTest extends TestCase {
 		$timeFactory->method('getTime')->willReturn($this->now);
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueInt')
-			->with('collectives', ConfigLexicon::STATIC_SITE_MAX_SIZE, ConfigLexicon::STATIC_SITE_MAX_SIZE_DEFAULT)
-			->willReturnCallback(fn (): int => $this->maxSize);
+			->willReturnCallback(fn (string $app, string $key, int $default): int => match ($key) {
+				ConfigLexicon::STATIC_SITE_MAX_SIZE => $this->maxSize,
+				ConfigLexicon::STATIC_SITE_MAX_COUNT => $this->maxCount,
+			});
 		$appConfig->method('getValueBool')
 			->with('collectives', ConfigLexicon::PUBLISH_ENABLED, ConfigLexicon::PUBLISH_ENABLED_DEFAULT)
 			->willReturnCallback(fn (): bool => $this->publishFeatureEnabled);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
+		$l10n->method('n')->willReturnCallback(
+			static fn (string $singular, string $plural, int $count): string => str_replace(
+				'%n',
+				(string)$count,
+				$count === 1 ? $singular : $plural,
+			),
+		);
 
 		$this->service = new StaticSiteService(
 			$this->staticSiteMapper,
@@ -325,6 +335,58 @@ class StaticSiteServiceTest extends TestCase {
 		$this->staticSiteMapper->expects($this->once())
 			->method('create')
 			->willReturn($this->makeStaticSite(StaticSite::STATUS_PENDING));
+
+		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
+	}
+
+	public function testPublishAcceptsStaticSitesBelowMaxCount(): void {
+		$this->maxCount = 2;
+		$this->expectValidCollectiveWithPages();
+		$this->staticSiteMapper->method('findByCollectiveId')
+			->willReturn([$this->makeStaticSite(StaticSite::STATUS_PUBLISHED)]);
+
+		$this->staticSiteMapper->expects($this->once())
+			->method('create')
+			->willReturn($this->makeStaticSite(StaticSite::STATUS_PENDING));
+
+		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
+	}
+
+	public function testPublishRejectsWhenMaxCountIsReached(): void {
+		$this->maxCount = 2;
+		$this->expectValidCollectiveWithPages();
+		$this->staticSiteMapper->method('findByCollectiveId')
+			->willReturn([$this->makeStaticSite(StaticSite::STATUS_PUBLISHED), $this->makeStaticSite(StaticSite::STATUS_FAILED)]);
+
+		$this->staticSiteMapper->expects($this->never())->method('create');
+		$this->expectException(UnprocessableEntityException::class);
+		$this->expectExceptionMessage('This collective already has the maximum of 2 websites. Please delete a website to create a new one.');
+
+		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
+	}
+
+	public function testPublishDoesNotCountStaticSitesBeingDeleted(): void {
+		$this->maxCount = 1;
+		$this->expectValidCollectiveWithPages();
+		// Aborted, so the deletion doesn't block the publication
+		$this->staticSiteMapper->method('findByCollectiveId')
+			->willReturn([$this->makeStaticSite(StaticSite::STATUS_DELETING, StaticSite::PENDING_TIMEOUT + 1)]);
+
+		$this->staticSiteMapper->expects($this->once())
+			->method('create')
+			->willReturn($this->makeStaticSite(StaticSite::STATUS_PENDING));
+
+		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
+	}
+
+	public function testPublishTreatsMaxCountBelowOneAsOne(): void {
+		$this->maxCount = 0;
+		$this->expectValidCollectiveWithPages();
+		$this->staticSiteMapper->method('findByCollectiveId')
+			->willReturn([$this->makeStaticSite(StaticSite::STATUS_PUBLISHED)]);
+
+		$this->staticSiteMapper->expects($this->never())->method('create');
+		$this->expectExceptionMessage('This collective already has the maximum of 1 website. Please delete a website to create a new one.');
 
 		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
 	}

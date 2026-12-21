@@ -83,6 +83,17 @@
 					:helperText="staticSiteMaxSizeHint"
 					@keydown.enter="saveStaticSiteMaxSize"
 					@blur="saveStaticSiteMaxSize" />
+				<NcTextField
+					id="staticSiteMaxCount"
+					v-model="staticSiteMaxCount"
+					name="staticSiteMaxCount"
+					type="number"
+					min="1"
+					:label="t('collectives', 'Maximum number of websites per collective')"
+					:error="staticSiteMaxCountError"
+					:helperText="staticSiteMaxCountHint"
+					@keydown.enter="saveStaticSiteMaxCount"
+					@blur="saveStaticSiteMaxCount" />
 			</template>
 		</div>
 	</NcSettingsSection>
@@ -110,6 +121,7 @@ interface AdminSettingsState {
 	static_site_generator_token: string
 	static_site_base_url: string
 	static_site_max_size: number
+	static_site_max_count: number
 }
 
 const adminSettings = loadState<AdminSettingsState>('collectives', 'adminSettings')
@@ -125,6 +137,8 @@ let originalStaticSiteBaseUrl = adminSettings.static_site_base_url
 const staticSiteBaseUrl = ref(adminSettings.static_site_base_url)
 let originalStaticSiteMaxSize = String(bytesToMebibytes(adminSettings.static_site_max_size))
 const staticSiteMaxSize = ref(originalStaticSiteMaxSize)
+let originalStaticSiteMaxCount = String(adminSettings.static_site_max_count)
+const staticSiteMaxCount = ref(originalStaticSiteMaxCount)
 const isCheckingHealth = ref(false)
 const healthResult = ref<{ success: boolean, message: string } | null>(null)
 
@@ -167,6 +181,16 @@ const staticSiteMaxSizeHint = computed(() => {
 	return staticSiteMaxSizeError.value
 		? t('collectives', 'Whole number of at least 1 is expected')
 		: t('collectives', 'Total size of all pages and attachments of a website')
+})
+
+const staticSiteMaxCountError = computed(() => {
+	return !isPositiveInteger(staticSiteMaxCount.value)
+})
+
+const staticSiteMaxCountHint = computed(() => {
+	return staticSiteMaxCountError.value
+		? t('collectives', 'Whole number of at least 1 is expected')
+		: ''
 })
 
 /**
@@ -254,6 +278,22 @@ function saveStaticSiteMaxSize() {
 		success() {
 			originalStaticSiteMaxSize = maxSize
 			showSuccess(t('collectives', 'Saved maximum website size'))
+		},
+	})
+}
+
+/**
+ * Saves the static_site_max_count setting to the server
+ */
+function saveStaticSiteMaxCount() {
+	const maxCount = String(staticSiteMaxCount.value).trim()
+	if (staticSiteMaxCountError.value || originalStaticSiteMaxCount === maxCount) {
+		return
+	}
+	globalThis.OCP.AppConfig.setValue('collectives', 'static_site_max_count', maxCount, {
+		success() {
+			originalStaticSiteMaxCount = maxCount
+			showSuccess(t('collectives', 'Saved maximum number of websites per collective'))
 		},
 	})
 }

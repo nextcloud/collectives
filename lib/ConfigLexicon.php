@@ -35,6 +35,8 @@ class ConfigLexicon implements ILexicon {
 	public const PUBLISH_ENABLED_DEFAULT = false;
 	public const STATIC_SITE_MAX_SIZE = 'static_site_max_size';
 	public const STATIC_SITE_MAX_SIZE_DEFAULT = 100 * 1024 * 1024;
+	public const STATIC_SITE_MAX_COUNT = 'static_site_max_count';
+	public const STATIC_SITE_MAX_COUNT_DEFAULT = 30;
 	public const STATIC_SITE_GENERATOR_URL = 'static_site_generator_url';
 	public const STATIC_SITE_GENERATOR_TOKEN = 'static_site_generator_token';
 	public const STATIC_SITE_BASE_URL = 'static_site_base_url';
@@ -101,6 +103,14 @@ class ConfigLexicon implements ILexicon {
 				defaultRaw: self::STATIC_SITE_MAX_SIZE_DEFAULT,
 				definition: 'Maximum size of all files of a static site in bytes',
 				lazy: true,
+			),
+			new Entry(
+				key: self::STATIC_SITE_MAX_COUNT,
+				type: ValueType::INT,
+				defaultRaw: self::STATIC_SITE_MAX_COUNT_DEFAULT,
+				definition: 'Maximum number of static sites per collective',
+				lazy: true,
+				note: 'Static sites that are being deleted are not counted.',
 			),
 			new Entry(
 				key: self::STATIC_SITE_GENERATOR_URL,

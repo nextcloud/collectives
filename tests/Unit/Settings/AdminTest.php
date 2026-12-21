@@ -70,13 +70,17 @@ class AdminTest extends TestCase {
 		self::assertSame('https://sites.example.org/', $this->initialState['adminSettings']['static_site_base_url']);
 	}
 
-	public function testMaxSizeIsProvidedInBytes(): void {
+	public function testLimitsAreProvided(): void {
 		$this->appConfig->method('getValueInt')
-			->with('collectives', ConfigLexicon::STATIC_SITE_MAX_SIZE, ConfigLexicon::STATIC_SITE_MAX_SIZE_DEFAULT)
-			->willReturn(50 * 1024 * 1024);
+			->willReturnCallback(static fn (string $app, string $key, int $default = 0): int => match ($key) {
+				ConfigLexicon::STATIC_SITE_MAX_SIZE => 50 * 1024 * 1024,
+				ConfigLexicon::STATIC_SITE_MAX_COUNT => 5,
+				default => $default,
+			});
 
 		$this->admin->getForm();
 
 		self::assertSame(50 * 1024 * 1024, $this->initialState['adminSettings']['static_site_max_size']);
+		self::assertSame(5, $this->initialState['adminSettings']['static_site_max_count']);
 	}
 }
