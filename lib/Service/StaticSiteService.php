@@ -72,7 +72,7 @@ class StaticSiteService {
 	 *
 	 * @throws NotFoundException Collective or one of the pages not found
 	 * @throws NotPermittedException Publish feature is disabled or user is not allowed to edit the collective
-	 * @throws UnprocessableEntityException No pages selected, invalid title, slug, layout or theme, path too long
+	 * @throws UnprocessableEntityException No pages selected, invalid title, slug, layout or theme, maximum number of static sites reached, path too long
 	 * @throws StaticSiteSlugTakenException Slug is already used by another static site
 	 * @throws StaticSitePublicationInProgressException A static site of the collective is being published
 	 * @throws StaticSiteGeneratorException Generator not configured or didn't accept the build
@@ -84,6 +84,7 @@ class StaticSiteService {
 		$pageIds = $this->normalizePageIds($pageIds);
 		$collective = $this->getEditableCollective($collectiveId, $userId);
 		$this->assertNoPublicationInProgress($collectiveId);
+		$this->assertBelowMaxCount($collectiveId);
 
 		$title = trim($title ?? $collective->getName());
 		$slug ??= $this->generateSlug($collective->getName());
@@ -577,6 +578,24 @@ class StaticSiteService {
 			if ($staticSite->isInProgress($now)) {
 				throw new StaticSitePublicationInProgressException('A static site of the collective is being published or deleted');
 			}
+		}
+	}
+
+	/**
+	 * @throws UnprocessableEntityException
+	 */
+	private function assertBelowMaxCount(int $collectiveId): void {
+		$maxCount = max(1, $this->appConfig->getValueInt('collectives', ConfigLexicon::STATIC_SITE_MAX_COUNT, ConfigLexicon::STATIC_SITE_MAX_COUNT_DEFAULT));
+		$staticSites = array_filter(
+			$this->staticSiteMapper->findByCollectiveId($collectiveId),
+			static fn (StaticSite $staticSite): bool => $staticSite->getStatus() !== StaticSite::STATUS_DELETING,
+		);
+		if (count($staticSites) >= $maxCount) {
+			throw new UnprocessableEntityException($this->l10n->n(
+				'This collective has reached the maximum of %n website. Please delete a website to create a new one.',
+				'This collective has reached the maximum of %n websites. Please delete a website to create a new one.',
+				$maxCount,
+			));
 		}
 	}
 

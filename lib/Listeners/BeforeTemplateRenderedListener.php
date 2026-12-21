@@ -79,5 +79,7 @@ class BeforeTemplateRenderedListener implements IEventListener {
 
 		// Provide admin settings as initial state
 		$this->initialState->provideInitialState('publish_enabled', $this->appConfig->getValueBool('collectives', ConfigLexicon::PUBLISH_ENABLED, ConfigLexicon::PUBLISH_ENABLED_DEFAULT));
+		$this->initialState->provideInitialState('static_site_base_url', $this->appConfig->getValueString('collectives', ConfigLexicon::STATIC_SITE_BASE_URL, ConfigLexicon::STATIC_SITE_BASE_URL_DEFAULT));
+		$this->initialState->provideInitialState('static_site_max_count', $this->appConfig->getValueInt('collectives', ConfigLexicon::STATIC_SITE_MAX_COUNT, ConfigLexicon::STATIC_SITE_MAX_COUNT_DEFAULT));
 	}
 }

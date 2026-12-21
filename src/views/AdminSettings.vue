@@ -30,6 +30,9 @@
 				{{ t('collectives', 'Enable publish feature') }}
 			</NcCheckboxRadioSwitch>
 			<template v-if="isPublishFeatureEnabled">
+				<h3 class="publish-settings__heading">
+					{{ t('collectives', 'Publish service') }}
+				</h3>
 				<NcTextField
 					id="staticSiteGeneratorUrl"
 					v-model="staticSiteGeneratorUrl"
@@ -57,6 +60,41 @@
 					role="status">
 					{{ healthResult.message }}
 				</p>
+				<NcTextField
+					id="staticSiteBaseUrl"
+					v-model="staticSiteBaseUrl"
+					name="staticSiteBaseUrl"
+					:label="t('collectives', 'Website base URL')"
+					:error="staticSiteBaseUrlError"
+					:helperText="staticSiteBaseUrlHint"
+					@keydown.enter="saveStaticSiteBaseUrl"
+					@blur="saveStaticSiteBaseUrl" />
+				<h3 class="publish-settings__heading">
+					{{ t('collectives', 'Limits') }}
+				</h3>
+				<NcTextField
+					id="staticSiteMaxSize"
+					v-model="staticSiteMaxSize"
+					name="staticSiteMaxSize"
+					type="number"
+					min="1"
+					:max="STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES"
+					:label="t('collectives', 'Maximum website size in MiB')"
+					:error="staticSiteMaxSizeError"
+					:helperText="staticSiteMaxSizeHint"
+					@keydown.enter="saveStaticSiteMaxSize"
+					@blur="saveStaticSiteMaxSize" />
+				<NcTextField
+					id="staticSiteMaxCount"
+					v-model="staticSiteMaxCount"
+					name="staticSiteMaxCount"
+					type="number"
+					min="1"
+					:label="t('collectives', 'Maximum number of websites per collective')"
+					:error="staticSiteMaxCountError"
+					:helperText="staticSiteMaxCountHint"
+					@keydown.enter="saveStaticSiteMaxCount"
+					@blur="saveStaticSiteMaxCount" />
 			</template>
 		</div>
 	</NcSettingsSection>
@@ -75,12 +113,16 @@ import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { checkStaticSiteGeneratorHealth } from '../apis/collectives/staticSites.js'
 import { isValidStaticSiteGeneratorUrl } from '../util/staticSiteGeneratorUrl.js'
+import { bytesToMebibytes, isPositiveInteger, mebibytesToBytes, STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES } from '../util/staticSiteLimits.js'
 
 interface AdminSettingsState {
 	default_user_folder: string
 	publish_enabled: boolean
 	static_site_generator_url: string
 	static_site_generator_token: string
+	static_site_base_url: string
+	static_site_max_size: number
+	static_site_max_count: number
 }
 
 const adminSettings = loadState<AdminSettingsState>('collectives', 'adminSettings')
@@ -92,6 +134,12 @@ const staticSiteGeneratorUrl = ref(adminSettings.static_site_generator_url)
 // A saved token is only provided as placeholder
 let originalStaticSiteGeneratorToken = adminSettings.static_site_generator_token
 const staticSiteGeneratorToken = ref(adminSettings.static_site_generator_token)
+let originalStaticSiteBaseUrl = adminSettings.static_site_base_url
+const staticSiteBaseUrl = ref(adminSettings.static_site_base_url)
+let originalStaticSiteMaxSize = String(bytesToMebibytes(adminSettings.static_site_max_size))
+const staticSiteMaxSize = ref(originalStaticSiteMaxSize)
+let originalStaticSiteMaxCount = String(adminSettings.static_site_max_count)
+const staticSiteMaxCount = ref(originalStaticSiteMaxCount)
 const isCheckingHealth = ref(false)
 const healthResult = ref<{ success: boolean, message: string } | null>(null)
 
@@ -113,6 +161,36 @@ const staticSiteGeneratorUrlError = computed(() => {
 const staticSiteGeneratorUrlHint = computed(() => {
 	return staticSiteGeneratorUrlError.value
 		? t('collectives', 'URL starting with "https://" or "http://" is expected')
+		: ''
+})
+
+const staticSiteBaseUrlError = computed(() => {
+	return staticSiteBaseUrl.value === '' || !isValidStaticSiteGeneratorUrl(staticSiteBaseUrl.value)
+})
+
+const staticSiteBaseUrlHint = computed(() => {
+	return staticSiteBaseUrlError.value
+		? t('collectives', 'URL starting with "https://" or "http://" is expected')
+		: t('collectives', 'Shown as address prefix before the website is published')
+})
+
+const staticSiteMaxSizeError = computed(() => {
+	return !isPositiveInteger(staticSiteMaxSize.value, STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES)
+})
+
+const staticSiteMaxSizeHint = computed(() => {
+	return staticSiteMaxSizeError.value
+		? t('collectives', 'Whole number between 1 and {max} is expected', { max: STATIC_SITE_MAX_SIZE_LIMIT_MEBIBYTES })
+		: t('collectives', 'Total size of all pages and attachments of a website')
+})
+
+const staticSiteMaxCountError = computed(() => {
+	return !isPositiveInteger(staticSiteMaxCount.value)
+})
+
+const staticSiteMaxCountHint = computed(() => {
+	return staticSiteMaxCountError.value
+		? t('collectives', 'Whole number of at least 1 is expected')
 		: ''
 })
 
@@ -175,6 +253,53 @@ function saveStaticSiteGeneratorToken() {
 }
 
 /**
+ * Saves the static_site_base_url setting to the server
+ */
+function saveStaticSiteBaseUrl() {
+	if (staticSiteBaseUrlError.value || originalStaticSiteBaseUrl === staticSiteBaseUrl.value) {
+		return
+	}
+	globalThis.OCP.AppConfig.setValue('collectives', 'static_site_base_url', staticSiteBaseUrl.value, {
+		success() {
+			originalStaticSiteBaseUrl = staticSiteBaseUrl.value
+			showSuccess(t('collectives', 'Saved website base URL'))
+		},
+	})
+}
+
+/**
+ * Saves the static_site_max_size setting to the server in bytes
+ */
+function saveStaticSiteMaxSize() {
+	const maxSize = String(staticSiteMaxSize.value).trim()
+	if (staticSiteMaxSizeError.value || originalStaticSiteMaxSize === maxSize) {
+		return
+	}
+	globalThis.OCP.AppConfig.setValue('collectives', 'static_site_max_size', String(mebibytesToBytes(Number(maxSize))), {
+		success() {
+			originalStaticSiteMaxSize = maxSize
+			showSuccess(t('collectives', 'Saved maximum website size'))
+		},
+	})
+}
+
+/**
+ * Saves the static_site_max_count setting to the server
+ */
+function saveStaticSiteMaxCount() {
+	const maxCount = String(staticSiteMaxCount.value).trim()
+	if (staticSiteMaxCountError.value || originalStaticSiteMaxCount === maxCount) {
+		return
+	}
+	globalThis.OCP.AppConfig.setValue('collectives', 'static_site_max_count', maxCount, {
+		success() {
+			originalStaticSiteMaxCount = maxCount
+			showSuccess(t('collectives', 'Saved maximum number of websites per collective'))
+		},
+	})
+}
+
+/**
  * Checks whether the static site generator is reachable with the saved settings
  */
 async function checkHealth() {
@@ -202,6 +327,11 @@ async function checkHealth() {
 
 .publish-settings > :deep(.input-field) {
 	width: 100%;
+}
+
+.publish-settings__heading {
+	margin-block: calc(var(--default-grid-baseline) * 2) 0;
+	font-size: 1.1em;
 }
 
 /* Align the switch with the fields below despite its inner padding */

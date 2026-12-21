@@ -84,7 +84,7 @@ class StaticSiteController extends OCSController {
 	 * @param ?string $theme Colors of the website ("greyscale", "blue", "red", "orange", "pink", "green", "rainbow" or "high-contrast"), defaults to "greyscale"
 	 *
 	 * @return DataResponse<Http::STATUS_OK, CollectivesStaticSite, array{}>|DataResponse<Http::STATUS_CONFLICT, array{message: string}, array{}>
-	 * @throws OCSBadRequestException No pages selected, invalid title, slug, layout or theme
+	 * @throws OCSBadRequestException No pages selected, invalid title, slug, layout or theme or maximum number of websites reached
 	 * @throws OCSForbiddenException Not permitted
 	 * @throws OCSNotFoundException Collective or page not found
 	 * @throws OCSException Archive of the static site couldn't be provided, a website of the collective is being published or the publish service is not available or didn't accept it

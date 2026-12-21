@@ -35,8 +35,12 @@ class ConfigLexicon implements ILexicon {
 	public const PUBLISH_ENABLED_DEFAULT = false;
 	public const STATIC_SITE_MAX_SIZE = 'static_site_max_size';
 	public const STATIC_SITE_MAX_SIZE_DEFAULT = 100 * 1024 * 1024;
+	public const STATIC_SITE_MAX_COUNT = 'static_site_max_count';
+	public const STATIC_SITE_MAX_COUNT_DEFAULT = 30;
 	public const STATIC_SITE_GENERATOR_URL = 'static_site_generator_url';
 	public const STATIC_SITE_GENERATOR_TOKEN = 'static_site_generator_token';
+	public const STATIC_SITE_BASE_URL = 'static_site_base_url';
+	public const STATIC_SITE_BASE_URL_DEFAULT = 'https://example.com/sites/';
 
 	#[\Override]
 	public function getStrictness(): Strictness {
@@ -101,6 +105,14 @@ class ConfigLexicon implements ILexicon {
 				lazy: true,
 			),
 			new Entry(
+				key: self::STATIC_SITE_MAX_COUNT,
+				type: ValueType::INT,
+				defaultRaw: self::STATIC_SITE_MAX_COUNT_DEFAULT,
+				definition: 'Maximum number of static sites per collective',
+				lazy: false,
+				note: 'Static sites that are being deleted are not counted.',
+			),
+			new Entry(
 				key: self::STATIC_SITE_GENERATOR_URL,
 				type: ValueType::STRING,
 				defaultRaw: '',
@@ -114,6 +126,14 @@ class ConfigLexicon implements ILexicon {
 				definition: 'Bearer token shared with the external static site generator',
 				lazy: true,
 				flags: IAppConfig::FLAG_SENSITIVE,
+			),
+			new Entry(
+				key: self::STATIC_SITE_BASE_URL,
+				type: ValueType::STRING,
+				defaultRaw: self::STATIC_SITE_BASE_URL_DEFAULT,
+				definition: 'Base URL under which the publish service serves published websites',
+				lazy: false,
+				note: 'Only used for display, the actual address is reported by the publish service.',
 			),
 		];
 	}

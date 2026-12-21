@@ -4155,7 +4155,7 @@
                         }
                     },
                     "400": {
-                        "description": "No pages selected, invalid title, slug, layout or theme",
+                        "description": "No pages selected, invalid title, slug, layout or theme or maximum number of websites reached",
                         "content": {
                             "application/json": {
                                 "schema": {

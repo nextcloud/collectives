@@ -33,6 +33,9 @@ class Admin implements ISettings {
 			'static_site_generator_url' => $this->appConfig->getValueString('collectives', ConfigLexicon::STATIC_SITE_GENERATOR_URL),
 			// The token itself must not be rendered into the page, so a set token is replaced by a placeholder
 			'static_site_generator_token' => $this->appConfig->getValueString('collectives', ConfigLexicon::STATIC_SITE_GENERATOR_TOKEN) === '' ? '' : self::TOKEN_PLACEHOLDER,
+			'static_site_base_url' => $this->appConfig->getValueString('collectives', ConfigLexicon::STATIC_SITE_BASE_URL, ConfigLexicon::STATIC_SITE_BASE_URL_DEFAULT),
+			'static_site_max_size' => $this->appConfig->getValueInt('collectives', ConfigLexicon::STATIC_SITE_MAX_SIZE, ConfigLexicon::STATIC_SITE_MAX_SIZE_DEFAULT),
+			'static_site_max_count' => $this->appConfig->getValueInt('collectives', ConfigLexicon::STATIC_SITE_MAX_COUNT, ConfigLexicon::STATIC_SITE_MAX_COUNT_DEFAULT),
 		];
 		$this->initialState->provideInitialState('adminSettings', $parameters);
 

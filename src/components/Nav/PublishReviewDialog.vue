@@ -52,7 +52,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { usePagesStore } from '../../stores/pages.js'
 import { useStaticSitesStore } from '../../stores/staticSites.js'
 import displayError from '../../util/displayError.js'
-import { STATIC_SITE_ADDRESS_PREFIX } from '../../util/staticSiteSlug.js'
+import { getStaticSiteAddressPrefix } from '../../util/staticSiteSlug.js'
 import { staticSiteFailureReason, staticSiteState, unpublishedChanges } from '../../util/staticSiteStatus.js'
 
 export default {
@@ -130,7 +130,7 @@ export default {
 		},
 
 		goesOnlineText() {
-			const address = this.staticSite.publishedUrl ?? STATIC_SITE_ADDRESS_PREFIX + this.staticSite.slug
+			const address = this.staticSite.publishedUrl ?? getStaticSiteAddressPrefix() + this.staticSite.slug
 			return n('collectives', 'This page goes online at {address}:', 'These %n pages go online at {address}:', this.pagesToPublish.length, {
 				address: { value: `<strong>${escapeHtml(address)}</strong>`, escape: false },
 			})
