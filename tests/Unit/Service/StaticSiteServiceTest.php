@@ -360,7 +360,7 @@ class StaticSiteServiceTest extends TestCase {
 
 		$this->staticSiteMapper->expects($this->never())->method('create');
 		$this->expectException(UnprocessableEntityException::class);
-		$this->expectExceptionMessage('This collective already has the maximum of 2 websites. Please delete a website to create a new one.');
+		$this->expectExceptionMessage('This collective has reached the maximum of 2 websites. Please delete a website to create a new one.');
 
 		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
 	}
@@ -386,7 +386,7 @@ class StaticSiteServiceTest extends TestCase {
 			->willReturn([$this->makeStaticSite(StaticSite::STATUS_PUBLISHED)]);
 
 		$this->staticSiteMapper->expects($this->never())->method('create');
-		$this->expectExceptionMessage('This collective already has the maximum of 1 website. Please delete a website to create a new one.');
+		$this->expectExceptionMessage('This collective has reached the maximum of 1 website. Please delete a website to create a new one.');
 
 		$this->service->create($this->collectiveId, [1], $this->userId, 'Title', 'other-site');
 	}

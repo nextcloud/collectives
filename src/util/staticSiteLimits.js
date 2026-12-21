@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import { loadState } from '@nextcloud/initial-state'
+
 const BYTES_PER_MEBIBYTE = 1024 * 1024
 
 /**
@@ -27,4 +29,22 @@ export function mebibytesToBytes(mebibytes) {
  */
 export function isPositiveInteger(value) {
 	return /^\d+$/.test(String(value).trim()) && Number(value) >= 1
+}
+
+/**
+ * @return {number} the configured maximum number of websites per collective, at least 1
+ */
+export function getStaticSiteMaxCount() {
+	return Math.max(1, loadState('collectives', 'static_site_max_count'))
+}
+
+/**
+ * Websites being deleted don't count, like in the backend.
+ *
+ * @param {Array<{status: string}>} staticSites static sites of the collective
+ * @param {number} maxCount maximum number of websites per collective
+ * @return {boolean} whether no further website may be created
+ */
+export function isStaticSiteMaxCountReached(staticSites, maxCount) {
+	return staticSites.filter((staticSite) => staticSite.status !== 'deleting').length >= maxCount
 }

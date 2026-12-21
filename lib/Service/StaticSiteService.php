@@ -592,8 +592,8 @@ class StaticSiteService {
 		);
 		if (count($staticSites) >= $maxCount) {
 			throw new UnprocessableEntityException($this->l10n->n(
-				'This collective already has the maximum of %n website. Please delete a website to create a new one.',
-				'This collective already has the maximum of %n websites. Please delete a website to create a new one.',
+				'This collective has reached the maximum of %n website. Please delete a website to create a new one.',
+				'This collective has reached the maximum of %n websites. Please delete a website to create a new one.',
 				$maxCount,
 			));
 		}

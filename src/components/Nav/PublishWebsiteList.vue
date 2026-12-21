@@ -35,7 +35,7 @@
 			</span>
 			<NcButton
 				variant="primary"
-				:disabled="isLocked"
+				:disabled="isLocked || isMaxCountReached"
 				@click="$emit('create')">
 				<template #icon>
 					<PlusIcon :size="20" />
@@ -43,6 +43,9 @@
 				{{ t('collectives', 'New website') }}
 			</NcButton>
 		</div>
+		<p v-if="isMaxCountReached" class="publish-website-list__max-count-hint">
+			{{ maxCountReachedText }}
+		</p>
 		<ul class="publish-website-list__websites">
 			<li
 				v-for="staticSite in staticSites"
@@ -170,6 +173,7 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import DeleteIcon from 'vue-material-design-icons/TrashCanOutline.vue'
 import WebIcon from 'vue-material-design-icons/Web.vue'
 import CopyToClipboardMixin from '../../mixins/CopyToClipboardMixin.js'
+import { getStaticSiteMaxCount, isStaticSiteMaxCountReached } from '../../util/staticSiteLimits.js'
 import { getStaticSiteAddressPrefix } from '../../util/staticSiteSlug.js'
 import { hasUnpublishedChanges, staticSiteFailureReason, staticSiteState } from '../../util/staticSiteStatus.js'
 
@@ -224,6 +228,23 @@ export default {
 
 		addressPrefix() {
 			return getStaticSiteAddressPrefix()
+		},
+
+		maxCount() {
+			return getStaticSiteMaxCount()
+		},
+
+		isMaxCountReached() {
+			return isStaticSiteMaxCountReached(this.staticSites, this.maxCount)
+		},
+
+		maxCountReachedText() {
+			return n(
+				'collectives',
+				'This collective has reached the maximum of %n website. Please delete a website to create a new one.',
+				'This collective has reached the maximum of %n websites. Please delete a website to create a new one.',
+				this.maxCount,
+			)
 		},
 
 		steps() {
@@ -423,8 +444,13 @@ export default {
 	}
 
 	&__count,
-	&__details {
+	&__details,
+	&__max-count-hint {
 		color: var(--color-text-maxcontrast);
+	}
+
+	&__max-count-hint {
+		margin: 0;
 	}
 
 	&__websites {
