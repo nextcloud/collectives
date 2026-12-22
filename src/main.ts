@@ -3,8 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import '@nextcloud/dialogs/style.css'
-
 import { registerDefaultHandlers } from '@nextcloud/viewer'
 import { createPinia } from 'pinia'
 import { createApp, watchEffect } from 'vue'
