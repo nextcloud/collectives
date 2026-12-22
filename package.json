@@ -42,7 +42,7 @@
     "@vueuse/core": "^15.1.0",
     "debounce": "^4.0.0",
     "escape-html": "^1.0.3",
-    "pinia": "^4.1.0",
+    "pinia": "^4.1.1",
     "qrcode": "^1.5.4",
     "sortablejs": "^1.15.7",
     "v-click-outside": "^3.2.0",
