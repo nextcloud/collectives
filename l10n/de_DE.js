@@ -308,7 +308,7 @@ OC.L10N.register(
     "Generate QR code" : "QR-Code erzeugen",
     "Add another link" : "Weiteren Link hinzufügen",
     "Unshare" : "Freigabe aufheben",
-    "Share label" : "Freigabebezeichnung",
+    "Share label" : "Freigabe-Label",
     "Set expiration date (enforced)" : "Ablaufdatum festlegen (erzwungen)",
     "Set expiration date" : "Ablaufdatum setzen",
     "Expiration date" : "Ablaufdatum",
