@@ -161,9 +161,10 @@ class PageTrashBackend implements ITrashBackend {
 		[$row, $node] = $this->getTrashItemWithoutUser($collectiveId, $fileId);
 		$name = (string)$row['name'];
 		$deletedTime = (int)$row['deleted_time'];
+		$originalLocation = (string)$row['original_location'];
 		$restoredLocation = $this->restoreNode($collectiveId, $node, $location, $name, $deletedTime);
 
-		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $name, $fileId, $deletedTime);
+		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $name, $fileId, $originalLocation);
 		if ($attachmentsNode !== null && null !== $attachmentsRow = $this->trashManager->getTrashItemByFileId($attachmentsNode->getId())) {
 			$parent = dirname($restoredLocation);
 			$attachmentsName = (string)$attachmentsRow['name'];
@@ -363,7 +364,7 @@ class PageTrashBackend implements ITrashBackend {
 	 * @throws NotPermittedException
 	 */
 	private function findAttachmentFolderItem(IUser $user, int $collectiveId, CollectivePageTrashItem $item): ?TrashItem {
-		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $item->getName(), $item->getId(), $item->getDeletedTime());
+		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $item->getName(), $item->getId(), $item->getOriginalLocation());
 		if ($attachmentsNode === null) {
 			return null;
 		}
@@ -373,23 +374,23 @@ class PageTrashBackend implements ITrashBackend {
 	/**
 	 * @throws NotPermittedException
 	 */
-	private function findAttachmentFolderNode(int $collectiveId, string $name, int $fileId, int $deletedTime): ?Node {
+	private function findAttachmentFolderNode(int $collectiveId, string $name, int $fileId, string $originalLocation): ?Node {
 		$attachmentsPrefix = '.attachments.';
 		if (str_starts_with($name, $attachmentsPrefix)) {
 			// Passed item is already an attachment folder
 			return null;
 		}
 
-		$trashFolder = $this->getTrashFolder($collectiveId);
-		// Search for attachments folder with deleted time up to two seconds after item deleted time
-		for ($t = $deletedTime; $t < $deletedTime + 2; $t++) {
-			try {
-				return $trashFolder->get(self::getTrashFilename($attachmentsPrefix . $fileId, $t));
-			} catch (NotFoundException|InvalidPathException) {
-			}
-		}
+		$attachmentLocation = dirname($originalLocation) . DIRECTORY_SEPARATOR . $attachmentsPrefix . $fileId;
+		$trashItemRow = $this->trashManager->getTrashItemByOriginalLocation($attachmentLocation);
+		$deletedTime = $trashItemRow['deleted_time'];
 
-		return null;
+		$trashFolder = $this->getTrashFolder($collectiveId);
+		try {
+			return $trashFolder->get(self::getTrashFilename($attachmentsPrefix . $fileId, $deletedTime));
+		} catch (NotFoundException|InvalidPathException) {
+			return null;
+		}
 	}
 
 	/**

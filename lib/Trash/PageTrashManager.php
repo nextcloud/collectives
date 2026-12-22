@@ -49,6 +49,14 @@ class PageTrashManager {
 		return $query->executeQuery()->fetchAssociative() ?: null;
 	}
 
+	public function getTrashItemByOriginalLocation(string $originalLocation): ?array {
+		$query = $this->connection->getQueryBuilder();
+		$query->select(['trash_id', 'name', 'deleted_time', 'original_location', 'collective_id', 'deleted_by'])
+			->from('collectives_page_trash')
+			->where($query->expr()->eq('original_location', $query->createNamedParameter($originalLocation)));
+		return $query->executeQuery()->fetchAssociative() ?: null;
+	}
+
 	public function removeItem(int $collectiveId, string $name, int $deletedTime): void {
 		$query = $this->connection->getQueryBuilder();
 		$query->delete('collectives_page_trash')
