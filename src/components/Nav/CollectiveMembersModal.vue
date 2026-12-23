@@ -73,15 +73,15 @@ export default {
 		},
 
 		teamUrl() {
-			return generateUrl('/apps/contacts/circle/{teamId}', { teamId: this.collective.circleId })
+			return generateUrl('/apps/circles/teams/team/{teamId}', { teamId: this.collective.circleId })
 		},
 
-		hasContactsApp() {
-			return 'contacts' in window.OC.appswebroots
+		hasTeamsApp() {
+			return 'circles' in window.OC.appswebroots
 		},
 
 		showTeamLink() {
-			return this.hasContactsApp && !this.isPublic
+			return this.hasTeamsApp && !this.isPublic
 		},
 
 		isLoadingMembers() {

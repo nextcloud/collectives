@@ -164,15 +164,15 @@ export default {
 		},
 
 		teamUrl() {
-			return generateUrl('/apps/contacts/circle/{teamId}', { teamId: this.currentCollective.circleId })
+			return generateUrl('/apps/circles/teams/team/{teamId}', { teamId: this.currentCollective.circleId })
 		},
 
-		hasContactsApp() {
-			return 'contacts' in window.OC.appswebroots
+		hasTeamsApp() {
+			return 'circles' in window.OC.appswebroots
 		},
 
 		showTeamOverviewButton() {
-			return this.hasContactsApp && this.circleMembers(this.currentCollective.circleId).length > 1
+			return this.hasTeamsApp && this.circleMembers(this.currentCollective.circleId).length > 1
 		},
 	},
 
