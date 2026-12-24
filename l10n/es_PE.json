@@ -17,6 +17,7 @@
     "Go back" : "Regresar",
     "Delete" : "Borrar",
     "Rename" : "Renombrar",
+    "Remove from favorites" : "Eliminar de favoritos",
     "Add to favorites" : "Agregar a favoritos",
     "Move or copy" : "Mover o copiar",
     "Download" : "Descargar",
@@ -26,6 +27,7 @@
     "Favorite" : "Favorito",
     "Page not found" : "Página no encontrada",
     "Can edit" : "Puede editar",
+    "Cannot copy, please copy the link manually" : "No se ha podido copiar, por favor, copia el enlace manualmente",
     "Unshare" : "Dejar de compartir",
     "Share label" : "Share label",
     "Set expiration date" : "Establecer fecha de expiración",
@@ -36,6 +38,7 @@
     "Link copied" : "Enlace copiado",
     "Please reload the page." : "Por favor vuelve a cargar la página.",
     "Copied" : "Copiado",
+    "View" : "Ver",
     "Failed to revert {page} to revision {timestamp}." : "Falla al revertir {page} a revisión {timestamp}.",
     "Done" : "Terminado"
 },"pluralForm" :"nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"

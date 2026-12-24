@@ -75,6 +75,7 @@ OC.L10N.register(
     "Password" : "Пароль",
     "Unshare" : "Cкасаваць абагульванне",
     "Share label" : "Share label",
+    "Set expiration date" : "Задаць дату заканчэння тэрміну",
     "Expiration date" : "Expiration date",
     "Upload" : "Запампаваць",
     "Drag and drop files here to upload" : "Перацягніце файлы сюды, каб запампаваць іх",

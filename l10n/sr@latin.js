@@ -14,6 +14,7 @@ OC.L10N.register(
     "Choose" : "Odaberi",
     "Name" : "Ime",
     "Deleted" : "Obrisano",
+    "Restore" : "Vrati",
     "Delete permanently" : "Obriši zauvek",
     "Cancel" : "Otkaži",
     "Create" : "Napravi",

@@ -34,6 +34,7 @@ OC.L10N.register(
     "Favorite" : "E parapëlqyer",
     "Page not found" : "Faqja nuk u gjet ",
     "Can edit" : "Mund të editojë",
+    "Cannot copy, please copy the link manually" : "Nuk mund të kopjohet, ju lutemi kopjojeni lidhjen manualisht",
     "Password" : "Fjalëkalimi",
     "Unshare" : "Hiqe ndarjen",
     "Share label" : "Share label",

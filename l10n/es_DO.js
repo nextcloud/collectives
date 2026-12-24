@@ -21,6 +21,7 @@ OC.L10N.register(
     "Go back" : "Regresar",
     "Delete" : "Borrar",
     "Rename" : "Renombrar",
+    "Remove from favorites" : "Eliminar de favoritos",
     "Add to favorites" : "Agregar a favoritos",
     "Move or copy" : "Mover o copiar",
     "Download" : "Descargar",
@@ -30,6 +31,7 @@ OC.L10N.register(
     "Favorite" : "Favorito",
     "Page not found" : "Página no encontrada",
     "Can edit" : "Puede editar",
+    "Cannot copy, please copy the link manually" : "No se ha podido copiar, por favor, copia el enlace manualmente",
     "Add another link" : "Añadir otro enlace",
     "Unshare" : "Dejar de compartir",
     "Share label" : "Share label",
@@ -40,6 +42,7 @@ OC.L10N.register(
     "Sharing" : "Compartiendo",
     "Versions" : "Versiones",
     "Please reload the page." : "Por favor vuelve a cargar la página.",
+    "View" : "Ver",
     "Failed to revert {page} to revision {timestamp}." : "Falla al revertir {page} a revisión {timestamp}.",
     "Done" : "Terminado"
 },
