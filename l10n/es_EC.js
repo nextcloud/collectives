@@ -85,6 +85,7 @@ OC.L10N.register(
     "Start editing" : "Comenzar a editar",
     "Hide outline" : "Ocultar esquema",
     "Show outline" : "Mostrar esquema",
+    "Remove from favorites" : "Quitar de favoritos",
     "Add to favorites" : "Agregar a favoritos",
     "Delete page and subpages" : "Eliminar página y subpáginas",
     "Delete page" : "Eliminar página",
