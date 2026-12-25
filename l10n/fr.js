@@ -276,6 +276,7 @@ OC.L10N.register(
     "Create public link" : "Créer un lien de partage public",
     "{label} (by {initiator})" : "{label} (par {initiator})",
     "Share link {index} (by {initiator})" : "Lien de partage {index} (par {initiator})",
+    "Share link (by {initiator})" : "Lien de partage (par {initiator})",
     "Share link ({index})" : "Lien de partage ({index})",
     "You are offline" : "Vous êtes hors ligne",
     "View only" : "Lecture seule",
