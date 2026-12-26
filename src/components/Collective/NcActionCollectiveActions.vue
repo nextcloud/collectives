@@ -183,10 +183,6 @@ export default {
 
 		...mapState(usePagesStore, ['pagesTreeWalkForCollective']),
 
-		circleLink() {
-			return generateUrl('/apps/contacts/direct/circle/' + this.collective.circleId)
-		},
-
 		printLink() {
 			return generateUrl(`/apps/collectives${this.collectivePrintPath(this.collective)}`)
 		},
