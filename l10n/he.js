@@ -28,6 +28,8 @@ OC.L10N.register(
     "Delete" : "מחיקה",
     "Rename" : "שינוי שם",
     "Templates" : "תבניות",
+    "Remove from favorites" : "הסרה מהמועדפים",
+    "Add to favorites" : "הוספה למועדפים",
     "Manage tags" : "ניהול תגיות",
     "Move or copy" : "העברה או העתקה",
     "Download" : "הורדה",
