@@ -9,6 +9,7 @@ OC.L10N.register(
     "Offline" : "ออฟไลน์",
     "Remove" : "ลบออก",
     "Loading…" : "กำลังโหลด…",
+    "Permissions" : "สิทธิ์",
     "Preview" : "ตัวอย่าง",
     "Edit" : "แก้ไข",
     "Choose" : "เลือก",
