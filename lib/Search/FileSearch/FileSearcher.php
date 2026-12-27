@@ -36,6 +36,9 @@ class FileSearcher {
 	) {
 	}
 
+	/**
+	 * @return list<array{file_id: int, total_hits: int, score: float}> Best matches first, scores can be compared between collectives
+	 */
 	public function search(int $collectiveId, string $query): array {
 		$languages = $this->fileMapper->getLanguagesByCollective($collectiveId) ?: [null];
 
@@ -161,6 +164,9 @@ class FileSearcher {
 		return ['wordIds' => array_unique($wordIds), 'matchType' => self::MATCH_TYPE_STEM];
 	}
 
+	/**
+	 * @return list<array{file_id: int, total_hits: int, score: float}>
+	 */
 	private function rankResults(array $tokenResults, array $matchingFileIds): array {
 		$fileScores = [];
 		$allDocs = [];
@@ -174,11 +180,12 @@ class FileSearcher {
 				$fileScores[$fileId] = ($fileScores[$fileId] ?? 0)
 					+ $tokenResult['matchType']
 					* log1p((int)$doc['total_hits']);
-				$allDocs[$fileId] ??= $doc;
+				$allDocs[$fileId] ??= ['file_id' => (int)$fileId, 'total_hits' => (int)$doc['total_hits']];
 			}
 		}
 
-		usort($allDocs, fn ($a, $b) => ($fileScores[$b['file_id']] ?? 0) <=> ($fileScores[$a['file_id']] ?? 0));
+		$allDocs = array_map(static fn (array $doc): array => [...$doc, 'score' => (float)$fileScores[$doc['file_id']]], $allDocs);
+		usort($allDocs, static fn (array $a, array $b) => $b['score'] <=> $a['score']);
 
 		return array_slice($allDocs, 0, self::SEARCH_RESULT_LIMIT);
 	}

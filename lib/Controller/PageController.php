@@ -13,7 +13,6 @@ use OCA\Collectives\Model\PageInfo;
 use OCA\Collectives\ResponseDefinitions;
 use OCA\Collectives\Service\AttachmentService;
 use OCA\Collectives\Service\CollectiveService;
-use OCA\Collectives\Service\NotFoundException;
 use OCA\Collectives\Service\PageService;
 use OCA\Collectives\Service\SearchService;
 use OCP\AppFramework\Http;
@@ -455,13 +454,20 @@ class PageController extends OCSController {
 			$uid = $this->getUid();
 			$collective = $this->collectiveService->getCollective($collectiveId, $uid);
 			$results = $this->indexedSearchService->searchCollective($collective, $searchString);
+			if ($results === []) {
+				return [];
+			}
+
+			$pagesById = [];
+			foreach ($this->service->findAll($collectiveId, $uid) as $pageInfo) {
+				$pagesById[$pageInfo->getId()] = $pageInfo;
+			}
+
 			$pages = [];
 			foreach ($results as $value) {
-				try {
-					$pages[] = $this->service->find($collectiveId, $value['file_id'], $uid);
-				} catch (NotFoundException) {
-					// Index may still contain pages that got removed since last indexing
-					continue;
+				// Index may still contain pages that got removed since last indexing
+				if (isset($pagesById[$value['file_id']])) {
+					$pages[] = $pagesById[$value['file_id']];
 				}
 			}
 			return $pages;
