@@ -46,7 +46,8 @@ to structure shared knowledge and cultivate trust.
 	<screenshot>https://raw.githubusercontent.com/nextcloud/collectives/main/docs/assets/desktop-screenshot.png</screenshot>
 
 	<dependencies>
-		<nextcloud min-version="33" max-version="35" />
+		<php min-version="8.2" max-version="8.6"/>
+	<nextcloud min-version="33" max-version="35" />
 	</dependencies>
 
 	<background-jobs>
