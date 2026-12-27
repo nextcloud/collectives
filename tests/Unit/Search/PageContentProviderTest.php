@@ -11,13 +11,16 @@ namespace Unit\Service;
 
 use OC\Search\SearchQuery;
 use OCA\Collectives\Db\Collective;
+use OCA\Collectives\Model\PageInfo;
 use OCA\Collectives\Search\FileSearch\Tokenizer\WordTokenizer;
 use OCA\Collectives\Search\PageContentProvider;
 use OCA\Collectives\Service\CollectiveHelper;
 use OCA\Collectives\Service\PageService;
 use OCA\Collectives\Service\SearchService;
 use OCP\App\IAppManager;
+use OCP\Files\File;
 use OCP\Files\Folder;
+use OCP\Files\GenericFileException;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -29,6 +32,9 @@ use Test\TestCase;
 
 class PageContentProviderTest extends TestCase {
 	private PageContentProvider $provider;
+	private Folder&MockObject $folder;
+	private PageService&MockObject $pageService;
+	private SearchService&MockObject $indexedSearchService;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -43,18 +49,11 @@ class PageContentProviderTest extends TestCase {
 		$collectiveHelper = $this->createMock(CollectiveHelper::class);
 		$collectiveHelper->method('getCollectivesForUser')
 			->willReturn([$collective]);
-		/** @var Folder&MockObject $folder */
-		$folder = $this->createMock(Folder::class);
-		$folder->method('getFirstNodeById')
-			->willReturn(null);
-		/** @var PageService&MockObject $pageService */
-		$pageService = $this->createMock(PageService::class);
-		$pageService->method('getCollectiveFolder')
-			->willReturn($folder);
-		/** @var SearchService&MockObject $indexedSearchService */
-		$indexedSearchService = $this->createMock(SearchService::class);
-		$indexedSearchService->method('searchCollective')
-			->willReturn([['file_id' => 404]]);
+		$this->folder = $this->createMock(Folder::class);
+		$this->pageService = $this->createMock(PageService::class);
+		$this->pageService->method('getCollectiveFolder')
+			->willReturn($this->folder);
+		$this->indexedSearchService = $this->createMock(SearchService::class);
 		/** @var LoggerInterface&MockObject $logger */
 		$logger = $this->createMock(LoggerInterface::class);
 		/** @var IAppManager&MockObject $appManager */
@@ -68,8 +67,8 @@ class PageContentProviderTest extends TestCase {
 			$l10n,
 			$urlGenerator,
 			$collectiveHelper,
-			$pageService,
-			$indexedSearchService,
+			$this->pageService,
+			$this->indexedSearchService,
 			$logger,
 			$appManager,
 			$tokenizer
@@ -80,25 +79,49 @@ class PageContentProviderTest extends TestCase {
 		$this->assertEquals('collectives-page-content', $this->provider->getId());
 	}
 
-	public function testSearchWithMissingFile(): void {
-		/** @var IUser&MockObject $user */
+	private function search(): array {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')
 			->willReturn('jane');
-		$filters = $this->createMock(IFilterCollection::class);
 		$query = new SearchQuery(
-			$filters,
+			$this->createMock(IFilterCollection::class),
 			ISearchQuery::SORT_DATE_DESC,
 			SearchQuery::LIMIT_DEFAULT,
 			null,
 			'collectives.'
 		);
-		$response = json_encode($this->provider->search($user, $query));
-		$result = json_decode($response, true);
 
-		$this->assertEquals(
-			'[]',
-			json_encode($result['entries'])
-		);
+		return json_decode(json_encode($this->provider->search($user, $query)), true)['entries'];
+	}
+
+	public function testSearchWithMissingFile(): void {
+		$this->indexedSearchService->method('searchCollective')
+			->willReturn([['file_id' => 404]]);
+		$this->folder->method('getFirstNodeById')
+			->willReturn(null);
+
+		self::assertSame([], $this->search());
+	}
+
+	public function testSearchSkipsPageDeletedDuringSearch(): void {
+		$deletedPage = $this->createMock(File::class);
+		$deletedPage->method('getId')->willReturn(1);
+		$deletedPage->method('getContent')->willThrowException(new GenericFileException());
+		$page = $this->createMock(File::class);
+		$page->method('getId')->willReturn(2);
+		$page->method('getContent')->willReturn('some content');
+		$pageInfo = new PageInfo();
+		$pageInfo->setFilePath('');
+
+		$this->indexedSearchService->method('searchCollective')
+			->willReturn([['file_id' => 1], ['file_id' => 2]]);
+		$this->indexedSearchService->method('rankByBigrams')
+			->willReturnArgument(1);
+		$this->folder->method('getFirstNodeById')
+			->willReturnMap([[1, $deletedPage], [2, $page]]);
+		$this->pageService->method('findByFile')
+			->willReturn($pageInfo);
+
+		self::assertSame(['some content'], array_column($this->search(), 'title'));
 	}
 }
