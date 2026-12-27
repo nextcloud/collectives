@@ -67,21 +67,22 @@ class CollectiveShareMapper extends QBMapper {
 	}
 
 	/**
-	 * @throws DoesNotExistException
-	 * @throws MultipleObjectsReturnedException
+	 * @param int[] $collectiveIds
+	 * @return CollectiveShare[] Shares of the collectives themselves, without shares of pages
 	 * @throws Exception
 	 */
-	public function findOneByCollectiveIdAndUser(int $collectiveId, int $pageId, string $userId): CollectiveShare {
-		$qb = $this->db->getQueryBuilder();
-		$andX = [
-			$qb->expr()->eq('collective_id', $qb->createNamedParameter($collectiveId, IQueryBuilder::PARAM_INT)),
-			$qb->expr()->eq('page_id', $qb->createNamedParameter($pageId, IQueryBuilder::PARAM_INT)),
-			$qb->expr()->eq('owner', $qb->createNamedParameter($userId, IQueryBuilder::PARAM_STR)),
-		];
-		$qb->select('*')
-			->from($this->tableName)
-			->where($qb->expr()->andX(...$andX));
-		return $this->findEntity($qb);
+	public function findByCollectiveIdsAndUser(array $collectiveIds, string $userId): array {
+		$shares = [];
+		foreach (array_chunk($collectiveIds, 1000) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')
+				->from($this->tableName)
+				->where($qb->expr()->eq('owner', $qb->createNamedParameter($userId, IQueryBuilder::PARAM_STR)))
+				->andWhere($qb->expr()->eq('page_id', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
+				->andWhere($qb->expr()->in('collective_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			array_push($shares, ...$this->findEntities($qb));
+		}
+		return $shares;
 	}
 
 	/**

@@ -118,22 +118,47 @@ class CollectiveShareService {
 		return $share;
 	}
 
-	public function findShare(string $userId, int $collectiveId, int $pageId): ?CollectiveShare {
-		try {
-			$collectiveShare = $this->collectiveShareMapper->findOneByCollectiveIdAndUser($collectiveId, $pageId, $userId);
-		} catch (DoesNotExistException|MultipleObjectsReturnedException|Exception) {
-			return null;
+	/**
+	 * Find the shares a user created for collectives, without shares of single pages
+	 *
+	 * @param Collective[] $collectives
+	 * @return array<int, CollectiveShare> Shares by collective ID, without the collectives that have none
+	 */
+	public function findSharesByUser(string $userId, array $collectives): array {
+		$collectivesById = [];
+		foreach ($collectives as $collective) {
+			$collectivesById[$collective->getId()] = $collective;
 		}
 
 		try {
-			$folderShare = $this->shareManager->getShareByToken($collectiveShare->getToken());
-		} catch (ShareNotFound) {
-			$this->deleteIfFolderShareGone($collectiveShare);
-			return null;
+			$collectiveShares = $this->collectiveShareMapper->findByCollectiveIdsAndUser(array_keys($collectivesById), $userId);
+		} catch (Exception) {
+			return [];
 		}
 
-		$this->setFolderShareAttributes($collectiveShare, $folderShare);
-		return $collectiveShare;
+		$sharesByCollective = [];
+		foreach ($collectiveShares as $collectiveShare) {
+			$sharesByCollective[$collectiveShare->getCollectiveId()][] = $collectiveShare;
+		}
+
+		$shares = [];
+		foreach ($sharesByCollective as $collectiveId => $candidates) {
+			// It's not clear which one to return if there are several
+			if (count($candidates) > 1) {
+				continue;
+			}
+			$collectiveShare = $candidates[0];
+			try {
+				$folderShare = $this->shareManager->getShareByToken($collectiveShare->getToken());
+			} catch (ShareNotFound) {
+				$this->deleteIfFolderShareGone($collectiveShare);
+				continue;
+			}
+			$this->setFolderShareAttributes($collectiveShare, $folderShare, $collectivesById[$collectiveId]);
+			$shares[$collectiveId] = $collectiveShare;
+		}
+
+		return $shares;
 	}
 
 	public function findShareByToken(string $token, bool $getPermissionInfo = true): ?CollectiveShare {

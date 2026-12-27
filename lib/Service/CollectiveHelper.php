@@ -35,6 +35,9 @@ class CollectiveHelper {
 		$circles = array_combine($cids, $circles);
 		/** @var Collective[] $collectives */
 		$collectives = $this->collectiveMapper->findByCircleIds($cids);
+		$userSettings = $getUserSettings
+			? $this->collectiveUserSettingsMapper->findByCollectivesAndUser(array_map(static fn (Collective $c) => $c->getId(), $collectives), $userId)
+			: [];
 		foreach ($collectives as $c) {
 			$cid = $c->getCircleId();
 			$circle = $circles[$cid];
@@ -45,8 +48,7 @@ class CollectiveHelper {
 				throw new CircleException($e->getMessage(), 0, $e);
 			}
 			if ($getUserSettings) {
-				// TODO: merge queries for collective and user settings into one?
-				$settings = $this->collectiveUserSettingsMapper->findByCollectiveAndUser($c->getId(), $userId);
+				$settings = $userSettings[$c->getId()] ?? null;
 				$c->setUserPageOrder(($settings ? $settings->getSetting('page_order') : null) ?? Collective::defaultPageOrder);
 				$c->setUserShowMembers(($settings ? $settings->getSetting('show_members') : null) ?? Collective::defaultShowMembers);
 				$c->setUserShowRecentPages(($settings ? $settings->getSetting('show_recent_pages') : null) ?? Collective::defaultShowRecentPages);
