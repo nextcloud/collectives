@@ -231,14 +231,78 @@ class CollectiveServiceTest extends TestCase {
 		], $collective->jsonSerialize());
 	}
 
+	private function mockCircle(int $level): void {
+		$initiator = new Member();
+		$initiator->setLevel($level);
+		$circle = $this->createMock(Circle::class);
+		$circle->method('getSanitizedName')
+			->willReturn('name');
+		$circle->method('getInitiator')
+			->willReturn($initiator);
+		$this->circleHelper->expects(self::once())
+			->method('getCircle')
+			->with('CircleId', $this->userId)
+			->willReturn($circle);
+	}
+
+	public function testGetCollective(): void {
+		$this->mockCollective(Member::LEVEL_MODERATOR);
+
+		$collective = $this->service->getCollective(123, $this->userId);
+		self::assertSame('name', $collective->getName());
+		self::assertSame(Member::LEVEL_MODERATOR, $collective->getLevel());
+	}
+
+	public function testGetCollectiveAsNonMember(): void {
+		$this->mockCollective(Member::LEVEL_NONE);
+
+		$this->expectException(NotFoundException::class);
+		$this->service->getCollective(123, $this->userId);
+	}
+
+	public function testGetCollectiveWithoutVisibleCircle(): void {
+		$collective = new Collective();
+		$collective->setCircleId('CircleId');
+		$this->collectiveMapper->method('findByIdAndUser')
+			->willReturn($collective);
+		$this->circleHelper->method('getCircle')
+			->willThrowException(new NotFoundException());
+
+		$this->expectException(NotFoundException::class);
+		$this->service->getCollective(123, $this->userId);
+	}
+
+	public function testGetMissingCollective(): void {
+		$this->collectiveMapper->method('findByIdAndUser')
+			->willReturn(null);
+		$this->circleHelper->expects(self::never())
+			->method('getCircle');
+
+		$this->expectException(NotFoundException::class);
+		$this->service->getCollective(123, $this->userId);
+	}
+
+	public function testGetCollectiveFromTrashAsModerator(): void {
+		$collective = new Collective();
+		$collective->setId(123);
+		$collective->setCircleId('CircleId');
+		$this->collectiveMapper->method('findTrashById')
+			->willReturn($collective);
+		$this->mockCircle(Member::LEVEL_MODERATOR);
+
+		$this->expectException(NotFoundException::class);
+		$this->service->getCollectiveFromTrash(123, $this->userId);
+	}
+
 	private function mockTrashedCollective(): Collective {
 		$collective = new Collective();
 		$collective->setId(123);
 		$collective->setCircleId('CircleId');
 		$collective->setTrashTimestamp(1700000000);
-		$this->collectiveMapper->method('findTrashByIdAndUser')
-			->with(123, $this->userId)
+		$this->collectiveMapper->method('findTrashById')
+			->with(123)
 			->willReturn($collective);
+		$this->mockCircle(Member::LEVEL_ADMIN);
 		return $collective;
 	}
 
@@ -342,14 +406,15 @@ class CollectiveServiceTest extends TestCase {
 		$this->service->deleteCollective(123, $this->userId, true);
 	}
 
-	private function mockCollective(): Collective {
+	private function mockCollective(int $level = Member::LEVEL_ADMIN): Collective {
 		$collective = new Collective();
 		$collective->setId(123);
 		$collective->setCircleId('CircleId');
 		$collective->setPermissions(Collective::defaultPermissions);
 		$this->collectiveMapper->method('findByIdAndUser')
-			->with(123, $this->userId)
+			->with(123)
 			->willReturn($collective);
+		$this->mockCircle($level);
 		return $collective;
 	}
 
