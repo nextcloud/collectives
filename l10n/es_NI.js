@@ -37,6 +37,7 @@ OC.L10N.register(
     "Sharing" : "Compartiendo",
     "Versions" : "Versiones",
     "Please reload the page." : "Por favor vuelve a cargar la página.",
+    "Copied" : "Copied",
     "View" : "Ver",
     "Failed to revert {page} to revision {timestamp}." : "Falla al revertir {page} a revisión {timestamp}.",
     "Done" : "Terminado"

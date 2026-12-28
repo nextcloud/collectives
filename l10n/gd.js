@@ -32,6 +32,7 @@ OC.L10N.register(
     "Expiration date" : "Expiration date",
     "Upload" : "Luchdaich suas",
     "Sharing" : "Co-roinneadh",
-    "Link copied" : "Chaidh lethbhreac dhen cheangal a dhèanamh"
+    "Link copied" : "Chaidh lethbhreac dhen cheangal a dhèanamh",
+    "Copied" : "Copied"
 },
 "nplurals=4; plural=(n==1 || n==11) ? 0 : (n==2 || n==12) ? 1 : (n > 2 && n < 20) ? 2 : 3;");

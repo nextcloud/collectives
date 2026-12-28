@@ -35,6 +35,7 @@ OC.L10N.register(
     "Attachments" : "Attachamentos",
     "Sharing" : "Compartente",
     "Versions" : "Versiones",
+    "Copied" : "Copied",
     "View" : "Vider",
     "Failed to revert {page} to revision {timestamp}." : "Il falleva a reverter {page} a revision {timestamp}.",
     "Done" : "Preste"

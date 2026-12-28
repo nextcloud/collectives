@@ -31,6 +31,7 @@ OC.L10N.register(
     "Attachments" : "ඇමිණුම්",
     "Versions" : "අනුවාද",
     "Link copied" : "සබැඳිය පිටපත් කළා",
+    "Copied" : "Copied",
     "New Page" : "නව පිටුව"
 },
 "nplurals=2; plural=(n != 1);");

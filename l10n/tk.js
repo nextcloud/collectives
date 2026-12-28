@@ -31,6 +31,7 @@ OC.L10N.register(
     "Expiration date" : "Expiration date",
     "Upload" : "Ýüklemek",
     "Sharing" : "Paýlaşmak",
-    "Link copied" : "Link-yň nusgasy alyndy"
+    "Link copied" : "Link-yň nusgasy alyndy",
+    "Copied" : "Copied"
 },
 "nplurals=2; plural=(n != 1);");
