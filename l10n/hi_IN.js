@@ -38,6 +38,7 @@ OC.L10N.register(
     "Expiration date" : "Expiration date",
     "Drag and drop files here to upload" : "अपलोड करने के लिए फ़ाइलें यहाँ खींचें और छोड़ें",
     "Sharing" : "साझाकरण",
+    "Copied" : "Copied",
     "View" : "देखें",
     "Done" : "हो गया"
 },

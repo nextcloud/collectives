@@ -26,6 +26,7 @@ OC.L10N.register(
     "Sharing" : "﻿ಹಂಚಿಕೆ",
     "Versions" : "ಆವೃತ್ತಿಗಳು",
     "Please reload the page." : "﻿ಪುಟವನ್ನು ಪುನಃ ನವೀಕರಿಸಿ.",
+    "Copied" : "Copied",
     "Failed to revert {page} to revision {timestamp}." : "{timestamp} ದ ಪರಿಷ್ಕರಣೆ ಇಂದ  {page}  ಕಡತವನ್ನು ಹಿಂದಿರುಗಿಸಲು ವಿಫಲವಾಗಿದೆ.",
     "Done" : "Done"
 },

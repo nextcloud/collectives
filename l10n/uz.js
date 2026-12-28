@@ -52,6 +52,7 @@ OC.L10N.register(
     "Versions" : "Versions",
     "Link copied" : "Havola nusxalandi",
     "Please reload the page." : "Iltimos, sahifani qayta yuklang.",
+    "Copied" : "Copied",
     "View" : "Ko'rish",
     "Done" : "Done",
     "Sort order" : "Saralash tartibi"

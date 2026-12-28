@@ -44,6 +44,7 @@ OC.L10N.register(
     "Versions" : "Stumm",
     "Link copied" : "Liamm eilet",
     "Please reload the page." : "Mar-plij adkargit ar bajenn",
+    "Copied" : "Copied",
     "View" : "Gwell",
     "Failed to revert {page} to revision {timestamp}." : "C'hwitet m ar mon en dro {page} evit adober {timestamp}.",
     "Done" : "Graet",

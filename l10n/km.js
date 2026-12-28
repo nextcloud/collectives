@@ -27,6 +27,7 @@ OC.L10N.register(
     "Sharing" : "ការ​ចែក​រំលែក",
     "Versions" : "កំណែ",
     "Please reload the page." : "សូម​ផ្ទុក​ទំព័រ​នេះ​ឡើង​វិញ។",
+    "Copied" : "Copied",
     "Failed to revert {page} to revision {timestamp}." : "មិន​អាច​ត្រឡប់ {page} ទៅ​កំណែ​សម្រួល {timestamp} បាន​ទេ។",
     "Done" : "Done"
 },

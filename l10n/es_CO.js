@@ -44,6 +44,7 @@ OC.L10N.register(
     "Versions" : "Versiones",
     "Link copied" : "Enlace copiado",
     "Please reload the page." : "Por favor vuelve a cargar la página.",
+    "Copied" : "Copied",
     "View" : "Ver",
     "Failed to revert {page} to revision {timestamp}." : "Falla al revertir {page} a revisión {timestamp}.",
     "Done" : "Terminado"

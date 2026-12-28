@@ -36,6 +36,7 @@ OC.L10N.register(
     "Versions" : "Versiyaları",
     "Link copied" : "Link kopyalandı",
     "Please reload the page." : "Səhifəni yenidən yükləyin.",
+    "Copied" : "Copied",
     "Failed to revert {page} to revision {timestamp}." : "{timestamp} yenidən baxılması üçün {page} geri qaytarmaq mümkün olmadı.",
     "Done" : "Done"
 },

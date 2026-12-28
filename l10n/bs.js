@@ -37,6 +37,7 @@ OC.L10N.register(
     "Versions" : "Verzije",
     "Link copied" : "Veza kopirana",
     "Please reload the page." : "Molim, ponovno učitajte stranicu",
+    "Copied" : "Copied",
     "View" : "Pogledaj",
     "Failed to revert {page} to revision {timestamp}." : "Nije uspelo vraćanje {page} na reviziju {timestamp}.",
     "Done" : "Done"

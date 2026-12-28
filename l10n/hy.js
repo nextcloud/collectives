@@ -26,6 +26,7 @@ OC.L10N.register(
     "Upload" : "Բեռնել",
     "No other versions available" : "Այլ տարբերակներ չկան",
     "Versions" : "Տարբերակներ",
+    "Copied" : "Copied",
     "Done" : "Done"
 },
 "nplurals=2; plural=(n != 1);");

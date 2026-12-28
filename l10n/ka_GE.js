@@ -39,6 +39,7 @@ OC.L10N.register(
     "Sharing" : "გაზიარება",
     "Versions" : "ვერსიები",
     "Please reload the page." : "გთხოვთ გადატვირთოთ გვერდი.",
+    "Copied" : "Copied",
     "Failed to revert {page} to revision {timestamp}." : "ფაილის {page} დაბრუნება რევიზიაზე {timestamp} ვერ ხერხდება.",
     "Done" : "დასრულებულია"
 },

@@ -44,6 +44,7 @@ OC.L10N.register(
     "Sharing" : "Gedeelt",
     "Versions" : "Versiounen",
     "Link copied" : "Link kopéiert",
+    "Copied" : "Copied",
     "View" : "Usiicht",
     "Failed to revert {page} to revision {timestamp}." : "Konnt {page} net op d'Versioun {timestamp} zrécksetzen.",
     "Done" : "Done"

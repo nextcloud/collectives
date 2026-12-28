@@ -47,6 +47,7 @@ OC.L10N.register(
     "Versions" : "Utgåver",
     "Link copied" : "Lenkje kopiert",
     "Please reload the page." : "Ver venleg og last sida på nytt.",
+    "Copied" : "Copied",
     "View" : "Vis",
     "Failed to revert {page} to revision {timestamp}." : "Klarte ikkje å tilbakestilla {page} til utgåva {timestamp}.",
     "Done" : "Ferdig",
