@@ -107,9 +107,11 @@ class StaticSiteServiceTest extends TestCase {
 		);
 	}
 
-	private function makeCollective(bool $canEdit, string $name = 'My Collective'): Collective {
+	private function makeCollective(bool $canPublish, string $name = 'My Collective'): Collective {
 		$collective = $this->createMock(Collective::class);
-		$collective->method('canEdit')->willReturn($canEdit);
+		$collective->method('canPublish')->willReturn($canPublish);
+		// Publishing must not depend on the edit permission
+		$collective->method('canEdit')->willReturn(!$canPublish);
 		$collective->method('getName')->willReturn($name);
 		return $collective;
 	}
@@ -141,7 +143,7 @@ class StaticSiteServiceTest extends TestCase {
 
 	public function testPublishCreatesStaticSiteForValidPages(): void {
 		$pageIds = [1, 2, 3];
-		$collective = $this->makeCollective(canEdit: true);
+		$collective = $this->makeCollective(canPublish: true);
 
 		$this->collectiveService->method('getCollective')
 			->with($this->collectiveId, $this->userId)
@@ -202,7 +204,7 @@ class StaticSiteServiceTest extends TestCase {
 	public function testPublishCastsPageIdsToInt(): void {
 		// Simulates JSON body parsed by OCS framework where IDs may arrive as strings
 		$pageIds = ['1', '2'];
-		$collective = $this->makeCollective(canEdit: true);
+		$collective = $this->makeCollective(canPublish: true);
 
 		$this->collectiveService->method('getCollective')->willReturn($collective);
 		$this->pageService->method('findAll')->willReturn([
@@ -226,8 +228,8 @@ class StaticSiteServiceTest extends TestCase {
 		$this->service->create($this->collectiveId, [], $this->userId);
 	}
 
-	public function testPublishThrowsWhenUserCannotEdit(): void {
-		$collective = $this->makeCollective(canEdit: false);
+	public function testPublishThrowsWhenUserCannotPublish(): void {
+		$collective = $this->makeCollective(canPublish: false);
 		$this->collectiveService->method('getCollective')->willReturn($collective);
 
 		$this->expectException(NotPermittedException::class);
@@ -248,7 +250,7 @@ class StaticSiteServiceTest extends TestCase {
 
 	public function testPublishRejectsPageIdsFromOtherCollective(): void {
 		// IDOR guard: pageId 99 belongs to a different collective
-		$collective = $this->makeCollective(canEdit: true);
+		$collective = $this->makeCollective(canPublish: true);
 		$this->collectiveService->method('getCollective')->willReturn($collective);
 		$this->pageService->method('findAll')->willReturn([
 			$this->makePageInfo(1),
@@ -262,7 +264,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	public function testPublishAddsMissingAncestorPagesToKeepHierarchyIntact(): void {
-		$collective = $this->makeCollective(canEdit: true);
+		$collective = $this->makeCollective(canPublish: true);
 		$this->collectiveService->method('getCollective')->willReturn($collective);
 		$this->pageService->method('findAll')->willReturn([
 			$this->makePageInfo(1),
@@ -280,7 +282,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	public function testPublishResolvesAncestorsOfAnUnorderedSelectionWithoutDuplicates(): void {
-		$collective = $this->makeCollective(canEdit: true);
+		$collective = $this->makeCollective(canPublish: true);
 		$this->collectiveService->method('getCollective')->willReturn($collective);
 		$this->pageService->method('findAll')->willReturn([
 			$this->makePageInfo(1),
@@ -298,7 +300,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	private function expectValidCollectiveWithPages(string $name = 'My Collective'): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true, name: $name));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true, name: $name));
 		$this->pageService->method('findAll')->willReturn([$this->makePageInfo(1)]);
 	}
 
@@ -668,8 +670,8 @@ class StaticSiteServiceTest extends TestCase {
 		$this->service->update($this->collectiveId, 7, [], 'Title', $this->userId);
 	}
 
-	public function testUpdateThrowsWhenUserCannotEdit(): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: false));
+	public function testUpdateThrowsWhenUserCannotPublish(): void {
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: false));
 
 		$this->expectException(NotPermittedException::class);
 		$this->staticSiteMapper->expects($this->never())->method('findByIdAndCollectiveId');
@@ -882,7 +884,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	public function testUpdateProvidesArchiveForNewPageSelectionNotThePreviouslyStoredOne(): void {
-		$collective = $this->makeCollective(canEdit: true);
+		$collective = $this->makeCollective(canPublish: true);
 		$this->collectiveService->method('getCollective')->willReturn($collective);
 		$this->pageService->method('findAll')->willReturn([
 			$this->makePageInfo(1),
@@ -919,7 +921,7 @@ class StaticSiteServiceTest extends TestCase {
 	 * @dataProvider finishedStatusProvider
 	 */
 	public function testDeleteRemovesStaticSite(string $status): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$staticSite = $this->makeStaticSite($status);
 
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')
@@ -933,7 +935,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	public function testDeleteReturnsNullIfStatusCallbackDeletedStaticSiteMeanwhile(): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($this->makeStaticSite(StaticSite::STATUS_PUBLISHED));
 		$this->remover->method('remove')->willReturn(false);
 		$this->staticSiteMapper->method('find')->willThrowException(new DoesNotExistException('Not found'));
@@ -942,7 +944,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	public function testDeleteReturnsNullIfStaticSiteGotDeletedRightAway(): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($this->makeStaticSite(StaticSite::STATUS_PUBLISHED));
 		$this->remover->method('remove')->willReturn(true);
 
@@ -961,7 +963,7 @@ class StaticSiteServiceTest extends TestCase {
 	 * @dataProvider deleteInProgressStatusProvider
 	 */
 	public function testDeleteRejectsStaticSiteInProgress(string $status): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$staticSite = $this->makeStaticSite($status);
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
 		$this->staticSiteMapper->method('findByCollectiveId')->willReturn([$staticSite]);
@@ -975,7 +977,7 @@ class StaticSiteServiceTest extends TestCase {
 	 * @dataProvider deleteInProgressStatusProvider
 	 */
 	public function testDeleteRejectsWhileOtherStaticSiteOfCollectiveIsInProgress(string $status): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$otherStaticSite = $this->makeStaticSite($status);
 		$otherStaticSite->setId(8);
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($this->makeStaticSite(StaticSite::STATUS_PUBLISHED));
@@ -989,7 +991,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	public function testDeleteRemovesAbortedStaticSite(): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$staticSite = $this->makeStaticSite(StaticSite::STATUS_DELETING, StaticSite::PENDING_TIMEOUT + 1);
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
 		$this->staticSiteMapper->method('findByCollectiveId')->willReturn([$staticSite]);
@@ -998,8 +1000,8 @@ class StaticSiteServiceTest extends TestCase {
 		$this->service->delete($this->collectiveId, 7, $this->userId);
 	}
 
-	public function testDeleteThrowsWhenUserCannotEdit(): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: false));
+	public function testDeleteThrowsWhenUserCannotPublish(): void {
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: false));
 
 		$this->expectException(NotPermittedException::class);
 		$this->staticSiteMapper->expects($this->never())->method('findByIdAndCollectiveId');
@@ -1009,7 +1011,7 @@ class StaticSiteServiceTest extends TestCase {
 	}
 
 	public function testDeleteThrowsWhenStaticSiteNotInCollective(): void {
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')
 			->willThrowException(new NotFoundException('Static site not found'));
 
@@ -1150,7 +1152,7 @@ class StaticSiteServiceTest extends TestCase {
 
 	public function testDeleteRemovesStaticSiteIfPublishFeatureIsDisabled(): void {
 		$this->publishFeatureEnabled = false;
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: true));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: true));
 		$staticSite = $this->makeStaticSite(StaticSite::STATUS_PUBLISHED);
 		$this->staticSiteMapper->method('findByIdAndCollectiveId')->willReturn($staticSite);
 
@@ -1161,7 +1163,7 @@ class StaticSiteServiceTest extends TestCase {
 
 	public function testGetStaticSitesReturnsListIfPublishFeatureIsDisabled(): void {
 		$this->publishFeatureEnabled = false;
-		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canEdit: false));
+		$this->collectiveService->method('getCollective')->willReturn($this->makeCollective(canPublish: false));
 		$staticSite = $this->makeStaticSite(StaticSite::STATUS_PUBLISHED);
 		$this->staticSiteMapper->method('findByCollectiveId')->willReturn([$staticSite]);
 
@@ -1274,7 +1276,7 @@ class StaticSiteServiceTest extends TestCase {
 	// --- getStaticSites() ---
 
 	public function testGetStaticSitesReturnsListForAccessibleCollective(): void {
-		$collective = $this->makeCollective(canEdit: true);
+		$collective = $this->makeCollective(canPublish: true);
 		$this->collectiveService->method('getCollective')
 			->with($this->collectiveId, $this->userId)
 			->willReturn($collective);

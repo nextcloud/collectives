@@ -41,6 +41,16 @@ class Collective extends Entity implements JsonSerializable {
 		+ Constants::PERMISSION_CREATE
 		+ Constants::PERMISSION_DELETE;
 
+	/**
+	 * Permission to publish websites.
+	 *
+	 * Value 32 is the first bit not used by the file permissions (Constants::PERMISSION_ALL = 1 + 2 + 4 + 8 + 16).
+	 *
+	 * Limitation: $permissions stores two decimal digits per role (max. 99), so the next
+	 * bit (64) can't be added, as all permissions together would be 127.
+	 */
+	public const publishPermission = 32;
+
 	public const pageOrders = [
 		0 => 'byOrder',
 		1 => 'byTimeAsc',
@@ -242,11 +252,17 @@ class Collective extends Entity implements JsonSerializable {
 		$this->userNotify = $userNotify;
 	}
 
+	/**
+	 * Get the file permissions of the user, used for the mount of the collective folder.
+	 *
+	 * App specific permissions (publishPermission) are masked out, only the bits of
+	 * Constants::PERMISSION_ALL are returned.
+	 */
 	public function getUserPermissions(bool $isShare = false): int {
 		// Public shares always get permissions of a simple member plus sharing permission of owner
 		if ($isShare) {
 			$sharePermissions = $this->canShare() ? Constants::PERMISSION_SHARE : 0;
-			return $this->getMemberPermissions() | $sharePermissions;
+			return ($this->getMemberPermissions() & Constants::PERMISSION_ALL) | $sharePermissions;
 		}
 
 		if ($this->level === Member::LEVEL_OWNER || $this->level === Member::LEVEL_ADMIN) {
@@ -254,10 +270,10 @@ class Collective extends Entity implements JsonSerializable {
 		}
 
 		if ($this->level === Member::LEVEL_MODERATOR) {
-			return $this->getModeratorPermissions();
+			return $this->getModeratorPermissions() & Constants::PERMISSION_ALL;
 		}
 
-		return $this->getMemberPermissions();
+		return $this->getMemberPermissions() & Constants::PERMISSION_ALL;
 	}
 
 	private function getPermissionLevel(int $permission): int {
@@ -280,6 +296,10 @@ class Collective extends Entity implements JsonSerializable {
 		return $this->getPermissionLevel(Constants::PERMISSION_SHARE);
 	}
 
+	public function getPublishPermissionLevel(): int {
+		return $this->getPermissionLevel(Collective::publishPermission);
+	}
+
 	public function canEdit(): bool {
 		return $this->level >= $this->getEditPermissionLevel();
 	}
@@ -290,6 +310,10 @@ class Collective extends Entity implements JsonSerializable {
 
 	public function canShare(): bool {
 		return $this->level >= $this->getSharePermissionLevel();
+	}
+
+	public function canPublish(): bool {
+		return $this->level >= $this->getPublishPermissionLevel();
 	}
 
 	public function getUrlPath(): string {
@@ -308,8 +332,10 @@ class Collective extends Entity implements JsonSerializable {
 			'level' => $this->level,
 			'editPermissionLevel' => $this->getEditPermissionLevel(),
 			'sharePermissionLevel' => $this->getSharePermissionLevel(),
+			'publishPermissionLevel' => $this->getPublishPermissionLevel(),
 			'canEdit' => $this->canEdit(),
 			'canShare' => $this->canShare(),
+			'canPublish' => $this->canPublish(),
 			'shareToken' => $this->shareToken,
 			'isPageShare' => $this->isPageShare,
 			'sharePageId' => $this->sharePageId,

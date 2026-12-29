@@ -869,10 +869,9 @@ class FeatureContext implements Context {
 	}
 
 	/**
-	 * @When user :user publishes collective :collective as website with slug :slug
-	 *
 	 * @throws GuzzleException
 	 */
+	#[\Behat\Step\When('user :user publishes collective :collective as website with slug :slug')]
 	public function userCreatesStaticSite(string $user, string $collective, string $slug): void {
 		$this->setCurrentUser($user);
 		$collectiveId = $this->collectiveIdByName($collective);
@@ -887,10 +886,9 @@ class FeatureContext implements Context {
 	}
 
 	/**
-	 * @When user :user fails to publish collective :collective as website with slug :slug with status :statusCode
-	 *
 	 * @throws GuzzleException
 	 */
+	#[\Behat\Step\When('user :user fails to publish collective :collective as website with slug :slug with status :statusCode')]
 	public function userFailsToCreateStaticSite(string $user, string $collective, string $slug, int $statusCode): void {
 		$this->setCurrentUser($user);
 		$collectiveId = $this->collectiveIdByName($collective);
@@ -901,10 +899,9 @@ class FeatureContext implements Context {
 	}
 
 	/**
-	 * @When user :user republishes website :slug of collective :collective with title :title
-	 *
 	 * @throws GuzzleException
 	 */
+	#[\Behat\Step\When('user :user republishes website :slug of collective :collective with title :title')]
 	public function userUpdatesStaticSite(string $user, string $slug, string $collective, string $title): void {
 		$this->setCurrentUser($user);
 		$collectiveId = $this->collectiveIdByName($collective);
@@ -920,10 +917,9 @@ class FeatureContext implements Context {
 	}
 
 	/**
-	 * @When user :user deletes website :slug of collective :collective
-	 *
 	 * @throws GuzzleException
 	 */
+	#[\Behat\Step\When('user :user deletes website :slug of collective :collective')]
 	public function userDeletesStaticSite(string $user, string $slug, string $collective): void {
 		$this->setCurrentUser($user);
 		$collectiveId = $this->collectiveIdByName($collective);
@@ -934,10 +930,9 @@ class FeatureContext implements Context {
 	}
 
 	/**
-	 * @Then user :user sees website :slug in collective :collective
-	 *
 	 * @throws GuzzleException
 	 */
+	#[\Behat\Step\Then('user :user sees website :slug in collective :collective')]
 	public function userSeesStaticSite(string $user, string $slug, string $collective): void {
 		$this->setCurrentUser($user);
 		$collectiveId = $this->collectiveIdByName($collective);
@@ -945,10 +940,9 @@ class FeatureContext implements Context {
 	}
 
 	/**
-	 * @Then user :user doesn't see website :slug in collective :collective
-	 *
 	 * @throws GuzzleException
 	 */
+	#[\Behat\Step\Then('user :user doesn\'t see website :slug in collective :collective')]
 	public function userDoesntSeeStaticSite(string $user, string $slug, string $collective): void {
 		$this->setCurrentUser($user);
 		$collectiveId = $this->collectiveIdByName($collective);

@@ -21,6 +21,14 @@ Feature: staticSites
   Scenario: Fail to publish a website with an invalid slug
     Then user "jane" fails to publish collective "BehatStaticSiteCollective" as website with slug "Invalid Slug" with status 400
 
+  Scenario: Publish permission is limited to admins by default
+    When user "alice" joins team "BehatStaticSiteCollective" with owner "jane"
+    Then user "alice" fails to publish collective "BehatStaticSiteCollective" as website with slug "Invalid Slug" with status 403
+
+  Scenario: Allow members to publish, the request passes the permission check and fails due to the invalid slug
+    When user "jane" sets "publish" level in collective "BehatStaticSiteCollective" to "Member"
+    Then user "alice" fails to publish collective "BehatStaticSiteCollective" as website with slug "Invalid Slug" with status 400
+
   # Scenario: Republish a website with a new title
   #   When user "jane" republishes website "behat-static-site" of collective "BehatStaticSiteCollective" with title "New website title"
 

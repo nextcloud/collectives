@@ -71,7 +71,7 @@ class StaticSiteService {
 	 * @param ?string $theme Colors of the website, one of StaticSite::ALLOWED_THEMES
 	 *
 	 * @throws NotFoundException Collective or one of the pages not found
-	 * @throws NotPermittedException Publish feature is disabled or user is not allowed to edit the collective
+	 * @throws NotPermittedException Publish feature is disabled or user is not allowed to publish the collective
 	 * @throws UnprocessableEntityException No pages selected, invalid title, slug, layout or theme, path too long
 	 * @throws StaticSiteSlugTakenException Slug is already used by another static site
 	 * @throws StaticSitePublicationInProgressException A static site of the collective is being published
@@ -82,7 +82,7 @@ class StaticSiteService {
 	public function create(int $collectiveId, array $pageIds, string $userId, ?string $title = null, ?string $slug = null, ?string $layout = null, ?string $theme = null): StaticSite {
 		$this->assertPublishFeatureEnabled();
 		$pageIds = $this->normalizePageIds($pageIds);
-		$collective = $this->getEditableCollective($collectiveId, $userId);
+		$collective = $this->getPublishableCollective($collectiveId, $userId);
 		$this->assertNoPublicationInProgress($collectiveId);
 
 		$title = trim($title ?? $collective->getName());
@@ -141,7 +141,7 @@ class StaticSiteService {
 	 * @param ?string $theme New colors of the website, one of StaticSite::ALLOWED_THEMES, null keeps the current one
 	 *
 	 * @throws NotFoundException Collective, static site or one of the pages not found
-	 * @throws NotPermittedException Publish feature is disabled or user is not allowed to edit the collective
+	 * @throws NotPermittedException Publish feature is disabled or user is not allowed to publish the collective
 	 * @throws UnprocessableEntityException No pages selected, invalid title, slug, layout or theme, slug of a published static site changed, publication started concurrently, path too long
 	 * @throws StaticSiteSlugTakenException Slug is already used by another static site
 	 * @throws StaticSitePublicationInProgressException A static site of the collective is being published
@@ -152,7 +152,7 @@ class StaticSiteService {
 	public function update(int $collectiveId, int $id, array $pageIds, string $title, string $userId, ?string $slug = null, ?string $layout = null, ?string $theme = null): StaticSite {
 		$this->assertPublishFeatureEnabled();
 		$pageIds = $this->normalizePageIds($pageIds);
-		$this->getEditableCollective($collectiveId, $userId);
+		$this->getPublishableCollective($collectiveId, $userId);
 
 		$staticSite = $this->staticSiteMapper->findByIdAndCollectiveId($id, $collectiveId);
 		$this->assertNoPublicationInProgress($collectiveId);
@@ -225,14 +225,14 @@ class StaticSiteService {
 	 *                     is loaded again from the database to include its new status and update time
 	 *
 	 * @throws NotFoundException Collective or static site not found
-	 * @throws NotPermittedException User is not allowed to edit the collective
+	 * @throws NotPermittedException User is not allowed to publish the collective
 	 * @throws StaticSitePublicationInProgressException A static site of the collective is being published or deleted
 	 * @throws UnprocessableEntityException Static site was changed meanwhile
 	 * @throws StaticSiteGeneratorException Generator not configured, unavailable or didn't accept the request
 	 * @throws DBException
 	 */
 	public function delete(int $collectiveId, int $id, string $userId): ?StaticSite {
-		$this->getEditableCollective($collectiveId, $userId);
+		$this->getPublishableCollective($collectiveId, $userId);
 
 		$staticSite = $this->staticSiteMapper->findByIdAndCollectiveId($id, $collectiveId);
 		$this->assertNoPublicationInProgress($collectiveId);
@@ -581,7 +581,7 @@ class StaticSiteService {
 	}
 
 	/**
-	 * Only creating and updating static sites is blocked, so editors can still list and delete existing ones.
+	 * Only creating and updating static sites is blocked, so existing ones can still be listed and deleted.
 	 *
 	 * @throws NotPermittedException
 	 */
@@ -595,10 +595,10 @@ class StaticSiteService {
 	 * @throws NotFoundException
 	 * @throws NotPermittedException
 	 */
-	private function getEditableCollective(int $collectiveId, string $userId): Collective {
+	private function getPublishableCollective(int $collectiveId, string $userId): Collective {
 		$collective = $this->collectiveService->getCollective($collectiveId, $userId);
-		if (!$collective->canEdit()) {
-			throw new NotPermittedException('Not allowed to edit collective');
+		if (!$collective->canPublish()) {
+			throw new NotPermittedException('Not allowed to publish collective');
 		}
 		return $collective;
 	}
