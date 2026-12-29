@@ -87,6 +87,37 @@
 					</template>
 				</NcRadioGroupButton>
 			</NcRadioGroup>
+
+			<NcRadioGroup
+				v-model="publishPermissions"
+				:label="t('collectives', 'Allow publishing websites for')"
+				:description="publishPermissionsHint"
+				class="publish-permissions">
+				<NcRadioGroupButton
+					:label="t('collectives', 'Admins only')"
+					:value="String(memberLevels.LEVEL_ADMIN)"
+					:disabled="!isPublishFeatureEnabled">
+					<template #icon>
+						<CrownIcon />
+					</template>
+				</NcRadioGroupButton>
+				<NcRadioGroupButton
+					:label="t('collectives', 'Admins and moderators')"
+					:value="String(memberLevels.LEVEL_MODERATOR)"
+					:disabled="!isPublishFeatureEnabled">
+					<template #icon>
+						<AccountCogIcon />
+					</template>
+				</NcRadioGroupButton>
+				<NcRadioGroupButton
+					:label="t('collectives', 'All members')"
+					:value="String(memberLevels.LEVEL_MEMBER)"
+					:disabled="!isPublishFeatureEnabled">
+					<template #icon>
+						<AccountIcon />
+					</template>
+				</NcRadioGroupButton>
+			</NcRadioGroup>
 		</NcAppSettingsSection>
 
 		<NcAppSettingsSection id="page-settings" :name="t('collectives', 'Page settings')">
@@ -184,6 +215,7 @@ export default {
 			showSettings: true,
 			editPermissions: String(this.collective.editPermissionLevel),
 			sharePermissions: String(this.collective.sharePermissionLevel),
+			publishPermissions: String(this.collective.publishPermissionLevel),
 			pageMode: String(this.collective.pageMode),
 			emoji: null,
 		}
@@ -192,11 +224,18 @@ export default {
 	computed: {
 		...mapState(useRootStore, [
 			'collectiveId',
+			'isPublishFeatureEnabled',
 			'loading',
 		]),
 
 		emojiTitle() {
 			return this.collective.emoji ? t('collectives', 'Change emoji') : t('collectives', 'Add emoji')
+		},
+
+		publishPermissionsHint() {
+			return this.isPublishFeatureEnabled
+				? undefined
+				: t('collectives', 'Publishing websites is not enabled. Please contact your Nextcloud administrator.')
 		},
 
 		isNameTooShort() {
@@ -246,6 +285,20 @@ export default {
 			})
 		},
 
+		publishPermissions(val) {
+			const permission = String(val)
+			this.load('updateCollectivePublishPermissions_' + permission)
+			this.updateCollectivePublishPermissions({ id: this.collective.id, level: parseInt(permission) }).then(() => {
+				showSuccess(t('collectives', 'Publishing permissions updated'))
+				this.done('updateCollectivePublishPermissions_' + permission)
+			}).catch((error) => {
+				this.publishPermissions = String(this.collective.publishPermissionLevel)
+				this.done('updateCollectivePublishPermissions_' + permission)
+				showError(t('collectives', 'Could not update publishing permissions'))
+				throw error
+			})
+		},
+
 		pageMode(val) {
 			const pageMode = String(val)
 			this.load('updateCollectivePageMode_' + pageMode)
@@ -277,6 +330,7 @@ export default {
 			'updateCollective',
 			'updateCollectiveEditPermissions',
 			'updateCollectiveSharePermissions',
+			'updateCollectivePublishPermissions',
 			'updateCollectivePageMode',
 		]),
 

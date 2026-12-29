@@ -1251,4 +1251,42 @@ test.describe('Collective publish', () => {
 		const publishButton = actionsMenu.getByRole('button', { name: 'Publish website', exact: true })
 		await expect(publishButton).toHaveCount(0)
 	})
+
+	test('members can publish after an admin allowed it in the collective settings', async ({ collective, member, navigation, page }) => {
+		await collective.openCollective()
+		await navigation.clickCollectiveMenu(collective.data.name, 'Settings')
+
+		const publishPermissions = page.getByRole('group', { name: 'Allow publishing websites for' })
+		await expect(publishPermissions.getByRole('radio', { name: 'Admins only' })).toBeChecked()
+		await publishPermissions.getByText('All members').click()
+		await expect(getToast(page, 'success', 'Publishing permissions updated')).toBeVisible()
+
+		await member.page.goto(`/index.php/apps/collectives/${collective.getCollectiveUrlPart()}`)
+		await member.page.getByRole('button', { name: 'Collective actions' }).click()
+		await member.page.locator('.action-item__popper:visible')
+			.getByRole('button', { name: 'Publish website', exact: true })
+			.click()
+		await expect(member.page.getByRole('dialog')).toBeVisible()
+	})
+
+	test('publish permissions are disabled if the publish feature is not enabled', async ({ collective, navigation, page }) => {
+		// Only change the initial state of this page, as the app config is shared with the other tests
+		await page.route(`**/apps/collectives/${collective.getCollectiveUrlPart()}`, async (route) => {
+			const response = await route.fetch()
+			const body = (await response.text()).replace(
+				/(id="initial-state-collectives-publish_enabled" value=")[^"]*/,
+				`$1${Buffer.from('false').toString('base64')}`,
+			)
+			await route.fulfill({ response, body })
+		})
+		await collective.openCollective()
+		await navigation.clickCollectiveMenu(collective.data.name, 'Settings')
+
+		const publishPermissions = page.getByRole('group', { name: 'Allow publishing websites for' })
+		await expect(publishPermissions).toContainText('Publishing websites is not enabled. Please contact your Nextcloud administrator.')
+		for (const name of ['Admins only', 'Admins and moderators', 'All members']) {
+			await expect(publishPermissions.getByRole('radio', { name })).toBeDisabled()
+		}
+		await expect(publishPermissions.getByRole('radio', { name: 'Admins only' })).toBeChecked()
+	})
 })

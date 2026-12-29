@@ -23,8 +23,10 @@ type CollectiveData = {
 	level: number
 	editPermissionLevel: number
 	sharePermissionLevel: number
+	publishPermissionLevel: number
 	canEdit: boolean
 	canShare: boolean
+	canPublish: boolean
 	shareToken?: string
 	isPageShare: boolean
 	sharePageId?: number

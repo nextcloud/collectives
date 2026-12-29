@@ -25,7 +25,7 @@
 			</template>
 		</NcActionButton>
 		<NcActionButton
-			v-if="isCollectiveAdmin(collective) && isPublishFeatureEnabled"
+			v-if="collectiveCanPublish(collective)"
 			closeAfterClick
 			@click="openPublishDialog()">
 			<!-- TRANSLATORS 'Publish website' means to publish a selection of your collective pages to a public website -->
@@ -34,7 +34,7 @@
 				<WebIcon :size="20" />
 			</template>
 		</NcActionButton>
-		<NcActionSeparator v-if="isCollectiveAdmin(collective) || collectiveCanShare(collective)" />
+		<NcActionSeparator v-if="isCollectiveAdmin(collective) || collectiveCanShare(collective) || collectiveCanPublish(collective)" />
 		<NcActionButton
 			v-if="!isPublic && collective.canEdit"
 			closeAfterClick
@@ -186,8 +186,9 @@ export default {
 	emits: ['update:submenu'],
 
 	computed: {
-		...mapState(useRootStore, ['isPublic', 'isPublishFeatureEnabled']),
+		...mapState(useRootStore, ['isPublic']),
 		...mapState(useCollectivesStore, [
+			'collectiveCanPublish',
 			'collectiveCanShare',
 			'collectivePrintPath',
 			'isCollectiveAdmin',
