@@ -161,9 +161,10 @@ class PageTrashBackend implements ITrashBackend {
 		[$row, $node] = $this->getTrashItemWithoutUser($collectiveId, $fileId);
 		$name = (string)$row['name'];
 		$deletedTime = (int)$row['deleted_time'];
+		$originalLocation = (string)$row['original_location'];
 		$restoredLocation = $this->restoreNode($collectiveId, $node, $location, $name, $deletedTime);
 
-		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $name, $fileId, $deletedTime);
+		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $name, $fileId, $originalLocation);
 		if ($attachmentsNode !== null && null !== $attachmentsRow = $this->trashManager->getTrashItemByFileId($attachmentsNode->getId())) {
 			$parent = dirname($restoredLocation);
 			$attachmentsName = (string)$attachmentsRow['name'];
@@ -363,7 +364,7 @@ class PageTrashBackend implements ITrashBackend {
 	 * @throws NotPermittedException
 	 */
 	private function findAttachmentFolderItem(IUser $user, int $collectiveId, CollectivePageTrashItem $item): ?TrashItem {
-		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $item->getName(), $item->getId(), $item->getDeletedTime());
+		$attachmentsNode = $this->findAttachmentFolderNode($collectiveId, $item->getName(), $item->getId(), $item->getOriginalLocation());
 		if ($attachmentsNode === null) {
 			return null;
 		}
@@ -373,23 +374,23 @@ class PageTrashBackend implements ITrashBackend {
 	/**
 	 * @throws NotPermittedException
 	 */
-	private function findAttachmentFolderNode(int $collectiveId, string $name, int $fileId, int $deletedTime): ?Node {
+	private function findAttachmentFolderNode(int $collectiveId, string $name, int $fileId, string $originalLocation): ?Node {
 		$attachmentsPrefix = '.attachments.';
 		if (str_starts_with($name, $attachmentsPrefix)) {
 			// Passed item is already an attachment folder
 			return null;
 		}
 
-		$trashFolder = $this->getTrashFolder($collectiveId);
-		// Search for attachments folder with deleted time up to two seconds after item deleted time
-		for ($t = $deletedTime; $t < $deletedTime + 2; $t++) {
-			try {
-				return $trashFolder->get(self::getTrashFilename($attachmentsPrefix . $fileId, $t));
-			} catch (NotFoundException|InvalidPathException) {
-			}
-		}
+		$attachmentLocation = dirname($originalLocation) . DIRECTORY_SEPARATOR . $attachmentsPrefix . $fileId;
+		$trashItemRow = $this->trashManager->getTrashItemByOriginalLocation($attachmentLocation);
+		$deletedTime = $trashItemRow['deleted_time'];
 
-		return null;
+		$trashFolder = $this->getTrashFolder($collectiveId);
+		try {
+			return $trashFolder->get(self::getTrashFilename($attachmentsPrefix . $fileId, $deletedTime));
+		} catch (NotFoundException|InvalidPathException) {
+			return null;
+		}
 	}
 
 	/**
@@ -406,10 +407,33 @@ class PageTrashBackend implements ITrashBackend {
 			$trashFolder = $this->getTrashFolder($collectiveId);
 			$trashStorage = $trashFolder->getStorage();
 			$time = time();
-			$trashName = self::getTrashFilename($name, $time);
 			[$unJailedStorage, $unJailedInternalPath] = $this->unwrapJails($storage, $internalPath);
-			$targetInternalPath = $trashFolder->getInternalPath() . '/' . $trashName;
+			$deletedBy = $this->userSession->getUser()?->getUID() ?? '';
 
+			// Insert the trash record before moving the file so that the
+			// on-disk name already matches the confirmed deleted_time.
+			// The unique constraint on (folder_id, name, deleted_time) uses
+			// second granularity, so concurrent deletes of same-named files
+			// can collide.  Retry with an incremented timestamp on conflict.
+			$time = time();
+			for ($retry = 0; $retry < 1000; $retry++) {
+				try {
+					$this->trashManager->addTrashItem($collectiveId, $name, $time, $internalPath, $fileEntry->getId(), $deletedBy);
+					break;
+				} catch (\OCP\DB\Exception $e) {
+					if (
+						$e->getReason() === \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION
+						&& $retry < 999
+					) {
+						$time++;
+					} else {
+						throw $e;
+					}
+				}
+			}
+
+			$trashName = self::getTrashFilename($name, $time);
+			$targetInternalPath = $trashFolder->getInternalPath() . '/' . $trashName;
 			// Get pageId for trashing page in collectives page database
 			$trashPageId = null;
 			if ($fileEntry->getMimeType() === 'httpd/unix-directory') {
@@ -422,12 +446,12 @@ class PageTrashBackend implements ITrashBackend {
 			}
 
 			if ($trashStorage->moveFromStorage($unJailedStorage, $unJailedInternalPath, $targetInternalPath)) {
-				$deletedBy = $this->userSession->getUser()?->getUID() ?? '';
-				$this->trashManager->addTrashItem($collectiveId, $name, $time, $internalPath, $fileEntry->getId(), $deletedBy);
 				if ($trashStorage->getCache()->getId($targetInternalPath) !== $fileEntry->getId()) {
 					$trashStorage->getCache()->moveFromCache($unJailedStorage->getCache(), $unJailedInternalPath, $targetInternalPath);
 				}
 			} else {
+				// Move failed — clean up the DB record to avoid an orphaned trash entry
+				$this->trashManager->removeItem($collectiveId, $name, $time);
 				throw new Exception('Failed to move collective item to trash');
 			}
 
