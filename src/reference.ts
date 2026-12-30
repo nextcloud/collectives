@@ -6,14 +6,15 @@
 import type { App } from 'vue'
 
 import { createPinia } from 'pinia'
-import { createApp } from 'vue'
+import { createApp, defineAsyncComponent } from 'vue'
 import {
 	NcCustomPickerRenderResult,
 	registerCustomPickerElement,
 	registerWidget,
 } from '@nextcloud/vue/components/NcRichText'
-import PagePicker from './views/PagePicker.vue'
-import PageReferenceWidget from './views/PageReferenceWidget.vue'
+
+const PagePicker = defineAsyncComponent(() => import('./views/PagePicker.vue'))
+const PageReferenceWidget = defineAsyncComponent(() => import('./views/PageReferenceWidget.vue'))
 
 registerWidget('collectives_page', (el, { richObjectType, richObject, accessible }) => {
 	createApp(PageReferenceWidget, {
