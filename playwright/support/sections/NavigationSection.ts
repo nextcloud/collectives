@@ -95,10 +95,13 @@ export class NavigationSection {
 	}
 
 	public async createFolder(folderName: string): Promise<void> {
-		await this.filePickerDialog.getByRole('button', { name: 'Create directory' }).click()
-		const nameInput = this.page.getByLabel('New folder', { exact: true })
-		await nameInput.fill(folderName)
-		await nameInput.press('Enter')
+		const dialog = this.page.getByRole('dialog', { name: 'Create directory' })
+		const input = dialog.getByLabel('New folder', { exact: true })
+		await expect(async () => {
+			await input.fill(folderName)
+			await expect(input).toHaveValue(folderName)
+		}).toPass()
+		await dialog.getByRole('button', { name: 'Create directory' }).click()
 		await expect(this.filePickerBreadCrumbs.getByRole('button', { name: folderName })).toBeVisible()
 	}
 
