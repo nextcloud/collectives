@@ -4,7 +4,7 @@ import { generateUrl } from '@nextcloud/router'
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 import { createRouter, createWebHistory } from 'vue-router'
-const CollectivePrintView = () => import('./views/CollectivePrintView.vue')
+import CollectivePrintView from './views/CollectivePrintView.vue'
 import CollectiveView from './views/CollectiveView.vue'
 import HomeView from './views/HomeView.vue'
 
