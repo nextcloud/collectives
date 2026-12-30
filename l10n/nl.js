@@ -19,7 +19,7 @@ OC.L10N.register(
     "Collectives - Page content" : "Collectives - pagina-inhoud",
     "Collectives - Pages" : "Collectives - Pagina's",
     "Created collective \"%s\" for existing team." : "Collectief \"%s\" gemaakt voor bestaand team.",
-    "Invalid date. Format must be YYYY-MM-DD" : "Ongeldige datum. Het formaat moet YYYY-MM-DD zijn",
+    "Invalid date. Format must be YYYY-MM-DD" : "Ongeldige datum. De notatie moet YYYY-MM-DD zijn",
     "Label must not be longer than 255 characters" : "Label mag niet langer zijn dan 255 tekens",
     "You are not allowed to share %s" : "Je hebt geen toestemming om %s te delen",
     "You are not allowed to edit %s" : "Je hebt geen toestemming om %s te bewerken",
