@@ -374,8 +374,7 @@ class PageTrashBackend implements ITrashBackend {
 	 * @throws NotPermittedException
 	 */
 	private function findAttachmentFolderNode(int $collectiveId, string $name, int $fileId, int $deletedTime): ?Node {
-		$attachmentsPrefix = '.attachments.';
-		if (str_starts_with($name, $attachmentsPrefix)) {
+		if (str_starts_with($name, NodeHelper::ATTACHMENT_FOLDER_PREFIX)) {
 			// Passed item is already an attachment folder
 			return null;
 		}
@@ -384,7 +383,7 @@ class PageTrashBackend implements ITrashBackend {
 		// Search for attachments folder with deleted time up to two seconds after item deleted time
 		for ($t = $deletedTime; $t < $deletedTime + 2; $t++) {
 			try {
-				return $trashFolder->get(self::getTrashFilename($attachmentsPrefix . $fileId, $t));
+				return $trashFolder->get(self::getTrashFilename(NodeHelper::getAttachmentFolderName($fileId), $t));
 			} catch (NotFoundException|InvalidPathException) {
 			}
 		}
