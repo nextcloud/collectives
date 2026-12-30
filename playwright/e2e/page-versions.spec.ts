@@ -48,6 +48,14 @@ test.describe('Page versions', () => {
 		await pageSidebar.openSidebarTab('Versions')
 	})
 
+	test('restores the open versions tab after reloading', async ({ page, pageSidebar }) => {
+		await expect(pageSidebar.getVersionListItem('Current version')).toBeVisible()
+
+		await page.reload()
+
+		await expect(pageSidebar.getVersionListItem('Current version')).toBeVisible()
+	})
+
 	test('lists and opens versions', async ({ page, pageSidebar }) => {
 		const versions = page.locator('.version-list .list-item')
 		await expect(versions).toHaveCount(3)
