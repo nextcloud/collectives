@@ -13,7 +13,9 @@ use OCA\Circles\Events\EditingCircleEvent;
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Service\NotFoundException;
 use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\EventDispatcher\IEventListener;
+use OCP\Files\Events\InvalidateMountCacheEvent;
 use OCP\Files\NotPermittedException as FilesNotPermittedException;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
@@ -22,6 +24,7 @@ class CircleEditingEventListener implements IEventListener {
 	public function __construct(
 		private readonly CollectiveMapper $collectiveMapper,
 		private readonly SluggerInterface $slugger,
+		private readonly IEventDispatcher $eventDispatcher,
 	) {
 	}
 	/**
@@ -51,5 +54,8 @@ class CircleEditingEventListener implements IEventListener {
 		$slug = $this->slugger->slug($name)->toString();
 		$collective->setSlug($slug);
 		$this->collectiveMapper->update($collective);
+
+		// The name is part of the mount point
+		$this->eventDispatcher->dispatchTyped(new InvalidateMountCacheEvent(null));
 	}
 }

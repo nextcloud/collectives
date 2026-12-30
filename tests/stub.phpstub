@@ -144,6 +144,9 @@ namespace OC\Files {
 	class Filesystem {
 		public static function addStorageWrapper(string $wrapperName, callable $wrapper, int $priority = 50) {
 		}
+
+		public static function normalizePath(string $path, bool $stripTrailingSlash = true, bool $isAbsolutePath = false, bool $keepUnicode = false): string {
+		}
 	}
 
 	class FileInfo implements \OCP\Files\FileInfo {
