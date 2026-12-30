@@ -13,10 +13,10 @@
 
 <script>
 import { mapActions, mapState } from 'pinia'
+import { defineAsyncComponent } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import CollectiveNotFound from '../components/CollectiveNotFound.vue'
-import CollectivePrint from '../components/CollectivePrint.vue'
 import { useCollectivesStore } from '../stores/collectives.js'
 import { useRootStore } from '../stores/root.js'
 
@@ -25,7 +25,9 @@ export default {
 
 	components: {
 		NcAppContent,
-		CollectivePrint,
+		CollectivePrint: defineAsyncComponent(
+			() => import('../components/CollectivePrint.vue'),
+		),
 		CollectiveNotFound,
 		NcEmptyContent,
 	},
