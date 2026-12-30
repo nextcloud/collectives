@@ -447,11 +447,11 @@ export default {
 		},
 
 		isPasswordEnforced() {
-			return window.OC.appConfig.core.enforcePasswordForPublicLink === true
+			return this.capabilities?.files_sharing?.public?.password?.enforced === true
 		},
 
 		isPasswordDefaultEnabled() {
-			return window.OC.appConfig.core.enableLinkPasswordByDefault === true
+			return this.capabilities?.files_sharing?.public?.password?.askForOptionalPassword === true
 		},
 
 		isPasswordProtected: {
