@@ -57,16 +57,13 @@
 <script>
 import { t } from '@nextcloud/l10n'
 import { mapActions, mapState } from 'pinia'
+import { defineAsyncComponent } from 'vue'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcAppSidebarTab from '@nextcloud/vue/components/NcAppSidebarTab'
 import ArrowBottomLeftIcon from 'vue-material-design-icons/ArrowBottomLeft.vue'
 import BackupRestoreIcon from 'vue-material-design-icons/BackupRestore.vue'
 import PaperclipIcon from 'vue-material-design-icons/Paperclip.vue'
 import ShareVariantIcon from 'vue-material-design-icons/ShareVariantOutline.vue'
-import SidebarTabAttachments from './PageSidebar/SidebarTabAttachments.vue'
-import SidebarTabBacklinks from './PageSidebar/SidebarTabBacklinks.vue'
-import SidebarTabSharing from './PageSidebar/SidebarTabSharing.vue'
-import SidebarTabVersions from './PageSidebar/SidebarTabVersions.vue'
 import { useCollectivesStore } from '../stores/collectives.js'
 import { usePagesStore } from '../stores/pages.js'
 import { useRootStore } from '../stores/root.js'
@@ -82,10 +79,10 @@ export default {
 		ArrowBottomLeftIcon,
 		PaperclipIcon,
 		ShareVariantIcon,
-		SidebarTabAttachments,
-		SidebarTabBacklinks,
-		SidebarTabSharing,
-		SidebarTabVersions,
+		SidebarTabAttachments: defineAsyncComponent(() => import('./PageSidebar/SidebarTabAttachments.vue')),
+		SidebarTabBacklinks: defineAsyncComponent(() => import('./PageSidebar/SidebarTabBacklinks.vue')),
+		SidebarTabSharing: defineAsyncComponent(() => import('./PageSidebar/SidebarTabSharing.vue')),
+		SidebarTabVersions: defineAsyncComponent(() => import('./PageSidebar/SidebarTabVersions.vue')),
 	},
 
 	computed: {
