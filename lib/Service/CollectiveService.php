@@ -103,9 +103,8 @@ class CollectiveService extends CollectiveServiceBase {
 	 * @throws MissingDependencyException
 	 */
 	public function getCollectivesWithShares(string $userId): array {
-		$collectives = $this->collectiveHelper->getCollectivesForUser($userId);
+		$collectives = $this->collectiveHelper->getCollectivesForUser($userId, getCanLeave: true);
 		foreach ($collectives as $c) {
-			$c->setCanLeave($this->circleHelper->canLeave($c->getCircleId(), $userId));
 			if (null !== $share = $this->shareService->findShare($userId, $c->getId(), 0)) {
 				$c->setShareToken($share->getToken());
 				$c->setShareEditable($share->getEditable());

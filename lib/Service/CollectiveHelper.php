@@ -29,7 +29,7 @@ class CollectiveHelper {
 	 * @throws NotPermittedException
 	 * @throws MissingDependencyException
 	 */
-	public function getCollectivesForUser(string $userId, bool $getLevel = true, bool $getUserSettings = true): array {
+	public function getCollectivesForUser(string $userId, bool $getLevel = true, bool $getUserSettings = true, bool $getCanLeave = false): array {
 		$circles = $this->circleHelper->getCircles($userId);
 		$cids = array_map(static fn ($circle) => $circle->getSingleId(), $circles);
 		$circles = array_combine($cids, $circles);
@@ -43,6 +43,9 @@ class CollectiveHelper {
 				$c->setLevel($getLevel ? $circle->getInitiator()->getLevel(): 0);
 			} catch (Exception $e) {
 				throw new CircleException($e->getMessage(), 0, $e);
+			}
+			if ($getCanLeave) {
+				$c->setCanLeave($this->circleHelper->canLeave($circle));
 			}
 			if ($getUserSettings) {
 				// TODO: merge queries for collective and user settings into one?

@@ -276,29 +276,18 @@ class CircleHelper {
 	}
 
 	/**
-	 * @throws NotFoundException
-	 * @throws NotPermittedException
-	 * @throws MissingDependencyException
+	 * Whether the initiator of the circle is a direct member and not the only one
+	 *
+	 * @param Circle $circle circle that was loaded with its initiator
 	 */
-	public function canLeave(string $circleId, string $userId): bool {
-		if (is_null($this->circlesManager)) {
-			throw new MissingDependencyException($this->dependencyInjectionError);
-		}
-
-		try {
-			$this->startSession($userId);
-			$circle = $this->circlesManager->getCircle($circleId);
-			$initiator = $circle->getInitiator();
-			if ($initiator->getUserType() !== Member::TYPE_USER) {
-				return false;
-			}
-			$members = $circle->getMembers(2);
-		} catch (CircleNotFoundException $e) {
-			throw new NotFoundException($e->getMessage(), 0, $e);
+	public function canLeave(Circle $circle): bool {
+		$initiator = $circle->getInitiator();
+		if ($initiator->getUserType() !== Member::TYPE_USER) {
+			return false;
 		}
 
 		// if there is at least 1 more user in this circle
-		foreach ($members as $member) {
+		foreach ($circle->getMembers(2) as $member) {
 			if ($member->getSingleId() !== $initiator->getSingleId()) {
 				return true;
 			}
