@@ -54,6 +54,7 @@ class SearchDocMapper extends QBMapper {
 			->andWhere($qb->expr()->in('d.word_id', $qb->createNamedParameter($wordIds, IQueryBuilder::PARAM_INT_ARRAY)))
 			->groupBy('d.file_id')
 			->orderBy('total_hits', 'DESC')
+			->addOrderBy('d.file_id')
 			->setMaxResults($limit);
 
 		$result = $qb->executeQuery();

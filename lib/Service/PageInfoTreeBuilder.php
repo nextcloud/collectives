@@ -104,7 +104,15 @@ class PageInfoTreeBuilder {
 			if (!($folder instanceof Folder)) {
 				return;
 			}
-			$indexPageInfo = $this->createIndexPage($folder, $parentPageId);
+			try {
+				$indexPageInfo = $this->createIndexPage($folder, $parentPageId);
+			} catch (NotPermittedException $e) {
+				if ($forceIndex) {
+					throw $e;
+				}
+				// Ignore folders without an index page if the user isn't allowed to create it
+				return;
+			}
 			$indexPageId = $indexPageInfo->getId();
 		} else {
 			$indexPageInfo = $this->buildPageInfo($indexFileInfo, $parentPageId);

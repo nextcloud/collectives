@@ -32,6 +32,7 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Mount\IMountPoint;
 use OCP\Files\NotFoundException as FilesNotFoundException;
+use OCP\Files\NotPermittedException as FilesNotPermittedException;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
@@ -363,6 +364,44 @@ class PageServiceTest extends TestCase {
 		];
 
 		self::assertEquals($expected, $this->service->getPagesFromFolder($this->collectiveId, $folder, $this->userId, true));
+	}
+
+	public function testGetPagesFromFolderReadOnlyWithMissingSubfolderIndex(): void {
+		$collectivePath = '.Collectives/collective';
+
+		$mountPoint = $this->createMock(IMountPoint::class);
+		$mountPoint->method('getMountPoint')->willReturn('/files/user/.Collectives/collective/');
+
+		$subfolder = $this->createMock(Folder::class);
+		$subfolder->method('newFile')->willThrowException(new FilesNotPermittedException());
+		$folder = $this->createMock(Folder::class);
+		$folder->method('getId')->willReturn(100);
+		$folder->method('getMountPoint')->willReturn($mountPoint);
+		$folder->method('getFirstNodeById')->with(102)->willReturn($subfolder);
+
+		$index = $this->fileInfo(101, 100, 'Readme.md', 'Readme.md');
+		$page1 = $this->fileInfo(1, 100, 'page1.md', 'page1.md');
+		$subfolderInfo = $this->fileInfo(102, 100, 'subfolder', 'subfolder');
+		$subPage = $this->fileInfo(3, 102, 'page3.md', 'subfolder/page3.md');
+		$this->collectiveFolderManager->method('getFileCacheForCollective')
+			->willReturn([$index, $page1, $subfolderInfo, $subPage]);
+
+		self::assertEquals([
+			$this->buildExpectedPageInfo($index, 0, $collectivePath),
+			$this->buildExpectedPageInfo($page1, 101, $collectivePath),
+		], $this->service->getPagesFromFolder($this->collectiveId, $folder, $this->userId, true, true));
+	}
+
+	public function testGetPagesFromFolderReadOnlyWithMissingLandingPage(): void {
+		$folder = $this->createMock(Folder::class);
+		$folder->method('getId')->willReturn(100);
+		$folder->method('getFirstNodeById')->willReturn($folder);
+		$folder->method('newFile')->willThrowException(new FilesNotPermittedException());
+		$this->collectiveFolderManager->method('getFileCacheForCollective')
+			->willReturn([$this->fileInfo(1, 100, 'page1.md', 'page1.md')]);
+
+		$this->expectException(NotPermittedException::class);
+		$this->service->getPagesFromFolder($this->collectiveId, $folder, $this->userId, true, true);
 	}
 
 	public function testGetPageLink(): void {

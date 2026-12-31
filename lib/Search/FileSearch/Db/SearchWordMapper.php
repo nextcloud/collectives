@@ -83,6 +83,7 @@ class SearchWordMapper extends QBMapper {
 			->where($qb->expr()->eq('collective_id', $qb->createNamedParameter($collectiveId)))
 			->andWhere($qb->expr()->like('term', $qb->createNamedParameter($prefix . '%')))
 			->orderBy('num_hits', 'DESC')
+			->addOrderBy('id')
 			->setMaxResults($limit);
 
 		return $this->findEntities($qb);

@@ -30,6 +30,8 @@ use OCP\Search\SearchResultEntry;
 use Psr\Log\LoggerInterface;
 
 class PageContentProvider implements IProvider {
+	private const PHRASE_RANKING_LIMIT = 50;
+
 	public function __construct(
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -57,9 +59,6 @@ class PageContentProvider implements IProvider {
 		return 4;
 	}
 
-	/**
-	 * @throws FileSearchException
-	 */
 	public function search(IUser $user, ISearchQuery $query): SearchResult {
 		if ($this->appManager->isEnabledForUser('circles', $user)) {
 			$collectives = $this->collectiveHelper->getCollectivesForUser($user->getUID(), false, false);
@@ -67,65 +66,127 @@ class PageContentProvider implements IProvider {
 			$collectives = [];
 		}
 
-		$collectiveMap = [];
-		$pages = [];
-		foreach ($collectives as $collective) {
-			try {
-				$collectiveRoot = $this->pageService->getCollectiveFolder($collective->getId(), $user->getUID());
-				$results = $this->indexedSearchService->searchCollective($collective, $query->getTerm());
-			} catch (FileSearchException|NotFoundException $e) {
-				$this->logger->warning('Collectives file content search failed.', [
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString()
-				]);
-				continue;
-			}
-
-			foreach ($results as $fileData) {
-				$fileId = $fileData['file_id'];
-				$fileEntry = $collectiveRoot->getFirstNodeById($fileId);
-				if (empty($fileEntry)) {
-					continue;
-				}
-
-				$pages[$fileId] = $fileEntry;
-				$collectiveMap[$fileId] = $collective;
-			}
+		$hits = $this->findHits($collectives, $query->getTerm());
+		$offset = max(0, (int)$query->getCursor());
+		if (count($this->tokenizer->tokenize($query->getTerm())) > 1) {
+			$hits = $this->rankByPhrases($hits, $query->getTerm(), $user->getUID());
 		}
-
-		$pages = $this->indexedSearchService->rankByBigrams($query->getTerm(), $pages);
 
 		$pageSearchResults = [];
-		foreach ($pages as $page) {
-			$collective = $collectiveMap[$page->getId()];
-			$pageInfo = $this->getPageInfo($collective, $page, $user->getUID());
-			if (!$pageInfo) {
-				continue;
+		while (isset($hits[$offset]) && count($pageSearchResults) < $query->getLimit()) {
+			$entry = $this->createEntry($hits[$offset], $query->getTerm(), $user->getUID());
+			if ($entry !== null) {
+				$pageSearchResults[] = $entry;
 			}
-
-			$descriptionSuffix = $pageInfo->getFilePathString()
-				? ' - ' . $pageInfo->getFilePathString()
-				: '';
-			$description = $this->l10n->t('In collective %1$s', [CollectiveHelper::getCollectiveNameWithEmoji($collective)])
-				. $descriptionSuffix;
-
-			$content = $page->getContent();
-			$normalizedContent = WordTokenizer::normalize($content);
-			$pos = $this->findSnippetPosition($normalizedContent, $query->getTerm());
-
-			$pageSearchResults[] = new SearchResultEntry(
-				'',
-				mb_substr($normalizedContent, $pos, 200),
-				$description,
-				$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . $this->pageService->getPageLink($collective->getUrlPath(), $pageInfo),
-				'icon-collectives-page'
-			);
+			$offset++;
 		}
 
-		return SearchResult::complete(
-			$this->getName(),
-			$pageSearchResults
+		if (!isset($hits[$offset])) {
+			return SearchResult::complete($this->getName(), $pageSearchResults);
+		}
+		return SearchResult::paginated($this->getName(), $pageSearchResults, $offset);
+	}
+
+	/**
+	 * Search the index of all collectives, without accessing any file
+	 *
+	 * @param Collective[] $collectives
+	 * @return list<array{collective: Collective, fileId: int, score: float}> Best matches first
+	 */
+	private function findHits(array $collectives, string $term): array {
+		$hits = [];
+		foreach ($collectives as $collective) {
+			try {
+				$results = $this->indexedSearchService->searchCollective($collective, $term);
+			} catch (FileSearchException $e) {
+				$this->logFailure($e);
+				continue;
+			}
+			foreach ($results as $result) {
+				$hits[] = ['collective' => $collective, 'fileId' => $result['file_id'], 'score' => $result['score']];
+			}
+		}
+
+		// The order has to be the same for every page of results
+		usort($hits, static fn (array $a, array $b) => [$b['score'], $a['fileId']] <=> [$a['score'], $b['fileId']]);
+		return $hits;
+	}
+
+	/**
+	 * Move pages that contain the words next to each other to the top
+	 *
+	 * This has to read the pages, so it's limited to the best matches.
+	 *
+	 * @param list<array{collective: Collective, fileId: int, score: float}> $hits
+	 * @return list<array{collective: Collective, fileId: int, score: float}>
+	 */
+	private function rankByPhrases(array $hits, string $term, string $userId): array {
+		$candidates = [];
+		$files = [];
+		foreach (array_slice($hits, 0, self::PHRASE_RANKING_LIMIT) as $hit) {
+			$file = $this->getFile($hit['collective'], $hit['fileId'], $userId);
+			if ($file !== null) {
+				$candidates[$hit['fileId']] = $hit;
+				$files[$hit['fileId']] = $file;
+			}
+		}
+
+		$ranked = array_map(
+			static fn (File $file): array => $candidates[$file->getId()],
+			array_values($this->indexedSearchService->rankByBigrams($term, $files)),
 		);
+		return [...$ranked, ...array_slice($hits, self::PHRASE_RANKING_LIMIT)];
+	}
+
+	private function getFile(Collective $collective, int $fileId, string $userId): ?File {
+		try {
+			$file = $this->pageService->getCollectiveFolder($collective->getId(), $userId)->getFirstNodeById($fileId);
+		} catch (NotFoundException $e) {
+			$this->logFailure($e);
+			return null;
+		}
+		return $file instanceof File ? $file : null;
+	}
+
+	/**
+	 * @param array{collective: Collective, fileId: int, score: float} $hit
+	 */
+	private function createEntry(array $hit, string $term, string $userId): ?SearchResultEntry {
+		$collective = $hit['collective'];
+		$page = $this->getFile($collective, $hit['fileId'], $userId);
+		$pageInfo = $page ? $this->getPageInfo($collective, $page, $userId) : null;
+		if (!$page || !$pageInfo) {
+			return null;
+		}
+
+		$descriptionSuffix = $pageInfo->getFilePathString()
+			? ' - ' . $pageInfo->getFilePathString()
+			: '';
+		$description = $this->l10n->t('In collective %1$s', [CollectiveHelper::getCollectiveNameWithEmoji($collective)])
+			. $descriptionSuffix;
+
+		try {
+			$content = $page->getContent();
+		} catch (Exception) {
+			return null;
+		}
+		$normalizedContent = WordTokenizer::normalize($content);
+		$pos = $this->findSnippetPosition($normalizedContent, $term);
+
+		return new SearchResultEntry(
+			'',
+			mb_substr($normalizedContent, $pos, 200),
+			$description,
+			$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . $this->pageService->getPageLink($collective->getUrlPath(), $pageInfo),
+			'icon-collectives-page'
+		);
+	}
+
+	private function logFailure(Exception $e): void {
+		$this->logger->warning('Collectives file content search failed.', [
+			'error' => $e->getMessage(),
+			'trace' => $e->getTraceAsString()
+		]);
 	}
 
 	private function getPageInfo(Collective $collective, File $file, string $userId): ?PageInfo {
