@@ -22,7 +22,6 @@ use OCA\Collectives\Service\NotPermittedException;
 use OCA\Collectives\Service\PageService;
 use OCA\Collectives\Service\UnprocessableEntityException;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\Constants;
 use OCP\DB\Exception;
 use OCP\Files\Folder;
@@ -232,26 +231,37 @@ class CollectiveShareServiceTest extends TestCase {
 		$this->service->createShare($this->userId, $this->collective, null, null, str_repeat('a', 256));
 	}
 
-	public function testFindShareDoesNotExistException(): void {
-		// Return null when collective share is not found
-		$this->collectiveShareMapper->method('findOneByCollectiveIdAndUser')
-			->willThrowException(new DoesNotExistException(''));
+	public function testFindSharesByUserWithoutShares(): void {
+		$this->collectiveShareMapper->method('findByCollectiveIdsAndUser')
+			->with([$this->collectiveId], $this->userId)
+			->willReturn([]);
+		$this->shareManager->expects(self::never())
+			->method('getShareByToken');
 
-		self::assertNull($this->service->findShare($this->userId, $this->collectiveId, 0));
+		self::assertSame([], $this->service->findSharesByUser($this->userId, [$this->collective]));
 	}
 
-	public function testFindShareMultipleObjectsReturnedException(): void {
-		// Return null when more than one collective shares found
-		$this->collectiveShareMapper->method('findOneByCollectiveIdAndUser')
-			->willThrowException(new MultipleObjectsReturnedException(''));
+	public function testFindSharesByUserSeveralSharesOfOneCollective(): void {
+		$otherShare = $this->collectiveShare($this->userId, 'other');
+		$otherShare->setCollectiveId(2);
+		$otherCollective = new Collective();
+		$otherCollective->setId(2);
+		$this->collectiveShareMapper->method('findByCollectiveIdsAndUser')
+			->willReturn([
+				$this->collectiveShare($this->userId, 'token1'),
+				$otherShare,
+				$this->collectiveShare($this->userId, 'token2'),
+			]);
+		$this->shareManager->method('getShareByToken')
+			->willReturn($this->createMock(Share::class));
 
-		self::assertNull($this->service->findShare($this->userId, $this->collectiveId, 0));
+		self::assertSame([2 => $otherShare], $this->service->findSharesByUser($this->userId, [$this->collective, $otherCollective]));
 	}
 
-	public function testFindShareShareNotFoundException(): void {
+	public function testFindSharesByUserFolderShareGone(): void {
 		$collectiveShare = $this->collectiveShare($this->userId, 'token');
-		$this->collectiveShareMapper->method('findOneByCollectiveIdAndUser')
-			->willReturn($collectiveShare);
+		$this->collectiveShareMapper->method('findByCollectiveIdsAndUser')
+			->willReturn([$collectiveShare]);
 		$this->shareManager->method('getShareByToken')
 			->willThrowException(new ShareNotFound(''));
 		$this->linkShareProvider->method('getShareByToken')
@@ -261,12 +271,12 @@ class CollectiveShareServiceTest extends TestCase {
 			->method('delete')
 			->with($collectiveShare);
 
-		self::assertNull($this->service->findShare($this->userId, $this->collectiveId, 0));
+		self::assertSame([], $this->service->findSharesByUser($this->userId, [$this->collective]));
 	}
 
-	public function testFindShareFolderShareHidden(): void {
-		$this->collectiveShareMapper->method('findOneByCollectiveIdAndUser')
-			->willReturn($this->collectiveShare($this->userId, 'token'));
+	public function testFindSharesByUserFolderShareHidden(): void {
+		$this->collectiveShareMapper->method('findByCollectiveIdsAndUser')
+			->willReturn([$this->collectiveShare($this->userId, 'token')]);
 		$this->shareManager->method('getShareByToken')
 			->willThrowException(new ShareNotFound(''));
 		$this->linkShareProvider->method('getShareByToken')
@@ -275,30 +285,40 @@ class CollectiveShareServiceTest extends TestCase {
 		$this->collectiveShareMapper->expects(self::never())
 			->method('delete');
 
-		self::assertNull($this->service->findShare($this->userId, $this->collectiveId, 0));
+		self::assertSame([], $this->service->findSharesByUser($this->userId, [$this->collective]));
 	}
 
-	public function testFindShare(): void {
-		$collectiveShare = new CollectiveShare();
-		$collectiveShare->setCollectiveId($this->collectiveId);
-		$collectiveShare->setOwner($this->userId);
-		$collectiveShare->setToken('token');
-		$this->collectiveShareMapper->method('findOneByCollectiveIdAndUser')
-			->willReturn($collectiveShare);
-		$folderShare = $this->getMockBuilder(Share::class)
-			->disableOriginalConstructor()
-			->getMock();
+	public static function findSharesByUserEditableProvider(): array {
+		return [
+			'read-only share' => [1, Member::LEVEL_MEMBER, false],
+			'editable share' => [15, Member::LEVEL_MEMBER, true],
+			'members cannot edit' => [15, Member::LEVEL_ADMIN, false],
+		];
+	}
+
+	/**
+	 * @dataProvider findSharesByUserEditableProvider
+	 */
+	public function testFindSharesByUserEditable(int $sharePermissions, int $editLevel, bool $editable): void {
+		$this->collective->setPermissions(Collective::defaultPermissions);
+		$this->collective->updatePermissionLevel($editLevel, Collective::editPermissions);
+		$collectiveShare = $this->collectiveShare($this->userId, 'token');
+		$this->collectiveShareMapper->method('findByCollectiveIdsAndUser')
+			->willReturn([$collectiveShare]);
+		$folderShare = $this->createMock(Share::class);
+		$folderShare->method('getPermissions')
+			->willReturn($sharePermissions);
 		$this->shareManager->method('getShareByToken')
+			->with('token')
 			->willReturn($folderShare);
 
-		self::assertEquals($collectiveShare, $this->service->findShare($this->userId, $this->collectiveId, 0));
+		// The collective is already loaded
+		$this->collectiveMapper->expects(self::never())
+			->method('findByIdAndUser');
 
-		// Test with share write permissions
-		$folderShare->method('getPermissions')
-			->willReturn(15);
-
-		$collectiveShare->setEditable(true);
-		self::assertEquals($collectiveShare, $this->service->findShare($this->userId, $this->collectiveId, 0));
+		$shares = $this->service->findSharesByUser($this->userId, [$this->collective]);
+		self::assertSame([$this->collectiveId => $collectiveShare], $shares);
+		self::assertSame($editable, $shares[$this->collectiveId]->getEditable());
 	}
 
 	public function testUpdateShare(): void {

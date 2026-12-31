@@ -75,6 +75,26 @@ class CollectiveUserSettingsMapper extends QBMapper {
 		}
 	}
 
+	/**
+	 * @param int[] $collectiveIds
+	 * @return array<int, CollectiveUserSettings> Settings by collective ID, without the collectives that have none
+	 * @throws Exception
+	 */
+	public function findByCollectivesAndUser(array $collectiveIds, string $userId): array {
+		$settings = [];
+		foreach (array_chunk($collectiveIds, 1000) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')
+				->from($this->tableName)
+				->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId, IQueryBuilder::PARAM_STR)))
+				->andWhere($qb->expr()->in('collective_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			foreach ($this->findEntities($qb) as $s) {
+				$settings[$s->getCollectiveId()] = $s;
+			}
+		}
+		return $settings;
+	}
+
 	public function deleteByCollectiveId(int $collectiveId): void {
 		$settings = $this->findByCollectiveId($collectiveId);
 		foreach ($settings as $s) {

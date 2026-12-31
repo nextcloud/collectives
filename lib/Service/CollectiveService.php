@@ -104,9 +104,10 @@ class CollectiveService extends CollectiveServiceBase {
 	 */
 	public function getCollectivesWithShares(string $userId): array {
 		$collectives = $this->collectiveHelper->getCollectivesForUser($userId);
+		$shares = $this->shareService->findSharesByUser($userId, $collectives);
 		foreach ($collectives as $c) {
 			$c->setCanLeave($this->circleHelper->canLeave($c->getCircleId(), $userId));
-			if (null !== $share = $this->shareService->findShare($userId, $c->getId(), 0)) {
+			if (null !== $share = $shares[$c->getId()] ?? null) {
 				$c->setShareToken($share->getToken());
 				$c->setShareEditable($share->getEditable());
 			}
