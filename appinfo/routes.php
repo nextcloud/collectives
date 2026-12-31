@@ -21,6 +21,11 @@ return [
 		['name' => 'publicStart#showShare', 'url' => '/p/{token}/{path}', 'verb' => 'GET',
 			'requirements' => ['path' => '.*'],	'defaults' => ['path' => '']],
 
+		// Static site archive download for the external static site generator (not ocs due to simple file download)
+		// See the "External static site generator API" section in the ocs routes for its sibling endpoints.
+		['name' => 'staticSiteArchive#download', 'url' => '/api/v{apiVersion}/static-site-generator/static-sites/{staticSiteId}/builds/{buildId}/archive', 'verb' => 'GET',
+			'requirements' => ['apiVersion' => '(1.0)']],
+
 		// Vue.js router route (Vue.js frontend)
 		['name' => 'start#indexPath', 'url' => '/{path}', 'verb' => 'GET',
 			'requirements' => ['path' => '.*'],
@@ -37,6 +42,8 @@ return [
 		['name' => 'collective#editLevel', 'url' => '/api/v{apiVersion}/collectives/{id}/editLevel', 'verb' => 'PUT',
 			'requirements' => ['apiVersion' => '(1.0)', 'id' => '\d+']],
 		['name' => 'collective#shareLevel', 'url' => '/api/v{apiVersion}/collectives/{id}/shareLevel', 'verb' => 'PUT',
+			'requirements' => ['apiVersion' => '(1.0)', 'id' => '\d+']],
+		['name' => 'collective#publishLevel', 'url' => '/api/v{apiVersion}/collectives/{id}/publishLevel', 'verb' => 'PUT',
 			'requirements' => ['apiVersion' => '(1.0)', 'id' => '\d+']],
 		['name' => 'collective#pageMode', 'url' => '/api/v{apiVersion}/collectives/{id}/pageMode', 'verb' => 'PUT',
 			'requirements' => ['apiVersion' => '(1.0)', 'id' => '\d+']],
@@ -66,6 +73,24 @@ return [
 			'requirements' => ['apiVersion' => '(1.0)', 'collectiveId' => '\d+']],
 		['name' => 'share#deleteCollectiveShare', 'url' => '/api/v{apiVersion}/collectives/{collectiveId}/shares/{token}', 'verb' => 'DELETE',
 			'requirements' => ['apiVersion' => '(1.0)', 'collectiveId' => '\d+']],
+
+		// Collective static sites API
+		['name' => 'staticSite#index', 'url' => '/api/v{apiVersion}/collectives/{collectiveId}/static-sites', 'verb' => 'GET',
+			'requirements' => ['apiVersion' => '(1.0)', 'collectiveId' => '\d+']],
+		['name' => 'staticSite#create', 'url' => '/api/v{apiVersion}/collectives/{collectiveId}/static-sites', 'verb' => 'POST',
+			'requirements' => ['apiVersion' => '(1.0)', 'collectiveId' => '\d+']],
+		['name' => 'staticSite#update', 'url' => '/api/v{apiVersion}/collectives/{collectiveId}/static-sites/{id}', 'verb' => 'PUT',
+			'requirements' => ['apiVersion' => '(1.0)', 'collectiveId' => '\d+', 'id' => '\d+']],
+		['name' => 'staticSite#delete', 'url' => '/api/v{apiVersion}/collectives/{collectiveId}/static-sites/{id}', 'verb' => 'DELETE',
+			'requirements' => ['apiVersion' => '(1.0)', 'collectiveId' => '\d+', 'id' => '\d+']],
+
+		// External static site generator API: health is admin-only; updateStatus is the generator's build result
+		// callback, unauthenticated but authorized by the unguessable static site and build IDs. See also
+		// staticSiteArchive#download in the non-ocs routes above.
+		['name' => 'staticSiteGenerator#health', 'url' => '/api/v{apiVersion}/static-site-generator/health', 'verb' => 'GET',
+			'requirements' => ['apiVersion' => '(1.0)']],
+		['name' => 'staticSiteGenerator#updateStatus', 'url' => '/api/v{apiVersion}/static-site-generator/static-sites/{staticSiteId}/builds/{buildId}', 'verb' => 'PATCH',
+			'requirements' => ['apiVersion' => '(1.0)']],
 
 		// Pages search API
 		['name' => 'search#searchRecentPages', 'url' => '/api/v{apiVersion}/collectives/search/recent', 'verb' => 'GET',

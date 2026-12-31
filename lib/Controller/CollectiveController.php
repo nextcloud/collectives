@@ -178,6 +178,29 @@ class CollectiveController extends OCSController {
 	}
 
 	/**
+	 * Set publish level for an existing collective
+	 *
+	 * @param int $id ID of the collective
+	 * @param int $level Publish level
+	 *
+	 * @return DataResponse<Http::STATUS_OK, array{collective: CollectivesCollective}, array{}>
+	 * @throws OCSNotFoundException Collective not found
+	 * @throws OCSForbiddenException Not permitted
+	 *
+	 * 200: Collective updated
+	 */
+	#[NoAdminRequired]
+	public function publishLevel(int $id, int $level): DataResponse {
+		$collective = $this->handleErrorResponse(fn (): Collective => $this->service->setPermissionLevel(
+			$id,
+			$this->getUid(),
+			$level,
+			Collective::publishPermission
+		), $this->logger);
+		return new DataResponse(['collective' => $collective]);
+	}
+
+	/**
 	 * Set page mode for an existing collective
 	 *
 	 * @param int $id ID of the collective

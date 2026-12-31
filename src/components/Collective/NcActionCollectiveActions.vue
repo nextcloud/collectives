@@ -24,7 +24,17 @@
 				<ShareVariantIcon :size="20" />
 			</template>
 		</NcActionButton>
-		<NcActionSeparator v-if="isCollectiveAdmin(collective) || collectiveCanShare(collective)" />
+		<NcActionButton
+			v-if="collectiveCanPublish(collective)"
+			closeAfterClick
+			@click="openPublishDialog()">
+			<!-- TRANSLATORS 'Publish website' means to publish a selection of your collective pages to a public website -->
+			{{ t('collectives', 'Publish website') }}
+			<template #icon>
+				<WebIcon :size="20" />
+			</template>
+		</NcActionButton>
+		<NcActionSeparator v-if="isCollectiveAdmin(collective) || collectiveCanShare(collective) || collectiveCanPublish(collective)" />
 		<NcActionButton
 			v-if="!isPublic && collective.canEdit"
 			closeAfterClick
@@ -127,6 +137,7 @@ import LogoutIcon from 'vue-material-design-icons/Logout.vue'
 import OpenInNewIcon from 'vue-material-design-icons/OpenInNew.vue'
 import ShareVariantIcon from 'vue-material-design-icons/ShareVariantOutline.vue'
 import DownloadIcon from 'vue-material-design-icons/TrayArrowDown.vue'
+import WebIcon from 'vue-material-design-icons/Web.vue'
 import PageTemplateIcon from '../Icon/PageTemplateIcon.vue'
 import { notifyLevels } from '../../constants.js'
 import { useCirclesStore } from '../../stores/circles.js'
@@ -152,6 +163,7 @@ export default {
 		OpenInNewIcon,
 		PageTemplateIcon,
 		ShareVariantIcon,
+		WebIcon,
 	},
 
 	props: {
@@ -176,6 +188,7 @@ export default {
 	computed: {
 		...mapState(useRootStore, ['isPublic']),
 		...mapState(useCollectivesStore, [
+			'collectiveCanPublish',
 			'collectiveCanShare',
 			'collectivePrintPath',
 			'isCollectiveAdmin',
@@ -224,6 +237,7 @@ export default {
 		...mapActions(useCirclesStore, ['leaveCircleWithUndo']),
 		...mapActions(useCollectivesStore, [
 			'setMembersCollectiveId',
+			'setPublishCollectiveId',
 			'setSettingsCollectiveId',
 			'setCollectiveUserSettingNotify',
 			'setTemplatesCollectiveId',
@@ -253,6 +267,10 @@ export default {
 				notify: level,
 			})
 			this.$emit('update:submenu', null)
+		},
+
+		openPublishDialog() {
+			this.setPublishCollectiveId(this.collective.id)
 		},
 
 		leaveCollectiveWithUndo(collective) {

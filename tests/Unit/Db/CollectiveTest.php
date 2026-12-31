@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Unit\Db;
 
+use OCA\Circles\Model\Member;
 use OCA\Collectives\Db\Collective;
+use OCP\Constants;
 use RuntimeException;
 use Test\TestCase;
 
@@ -39,5 +41,52 @@ class CollectiveTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$collective = new Collective();
 		$collective->setPageMode($mode);
+	}
+
+	public function testPublishingIsLimitedToAdminsByDefault(): void {
+		$collective = new Collective();
+		$this->assertSame(Member::LEVEL_ADMIN, $collective->getPublishPermissionLevel());
+
+		$collective->setLevel(Member::LEVEL_MODERATOR);
+		$this->assertFalse($collective->canPublish());
+
+		$collective->setLevel(Member::LEVEL_ADMIN);
+		$this->assertTrue($collective->canPublish());
+	}
+
+	public static function permissionLevelProvider(): array {
+		return [
+			'member' => [Member::LEVEL_MEMBER],
+			'moderator' => [Member::LEVEL_MODERATOR],
+			'admin' => [Member::LEVEL_ADMIN],
+		];
+	}
+
+	/**
+	 * @dataProvider permissionLevelProvider
+	 */
+	public function testPublishLevelIsIndependentOfOtherPermissions(int $level): void {
+		$collective = new Collective();
+		$collective->updatePermissionLevel(Member::LEVEL_MODERATOR, Collective::editPermissions);
+		$collective->updatePermissionLevel($level, Collective::publishPermission);
+
+		$this->assertSame($level, $collective->getPublishPermissionLevel());
+		$this->assertSame(Member::LEVEL_MODERATOR, $collective->getEditPermissionLevel());
+		$this->assertSame(Member::LEVEL_MEMBER, $collective->getSharePermissionLevel());
+
+		$collective->updatePermissionLevel(Member::LEVEL_ADMIN, Constants::PERMISSION_SHARE);
+		$this->assertSame($level, $collective->getPublishPermissionLevel());
+	}
+
+	/**
+	 * @dataProvider permissionLevelProvider
+	 */
+	public function testUserPermissionsOnlyContainFilePermissions(int $level): void {
+		$collective = new Collective();
+		$collective->updatePermissionLevel(Member::LEVEL_MEMBER, Collective::publishPermission);
+		$collective->setLevel($level);
+
+		$this->assertSame(Constants::PERMISSION_ALL, $collective->getUserPermissions());
+		$this->assertSame(Constants::PERMISSION_ALL, $collective->getUserPermissions(true));
 	}
 }

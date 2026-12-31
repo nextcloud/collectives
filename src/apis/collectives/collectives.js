@@ -138,6 +138,19 @@ export function updateCollectiveSharePermissions(collectiveId, level) {
 }
 
 /**
+ * Set the permission level required for publishing websites.
+ *
+ * @param {number} collectiveId - id of the collective to update
+ * @param {number} level - required level for publishing websites
+ */
+export function updateCollectivePublishPermissions(collectiveId, level) {
+	return axios.put(
+		collectivesApiUrl(collectiveId, 'publishLevel'),
+		{ level },
+	)
+}
+
+/**
  * Set the edit mode for the given collective
  *
  * @param {number} collectiveId - id of the collective to update

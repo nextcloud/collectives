@@ -27,6 +27,7 @@ export const useCollectivesStore = defineStore('collectives', {
 		templatesCollectiveId: undefined,
 		membersCollectiveId: undefined,
 		settingsCollectiveId: undefined,
+		publishCollectiveId: undefined,
 	}),
 
 	getters: {
@@ -152,6 +153,14 @@ export const useCollectivesStore = defineStore('collectives', {
 			return collective.canShare
 		},
 
+		collectiveCanPublish: () => (collective) => {
+			const rootStore = useRootStore()
+			if (!collective || rootStore.isPublic) {
+				return false
+			}
+			return rootStore.isPublishFeatureEnabled && collective.canPublish
+		},
+
 		allCollectiveEmojis(state) {
 			return state.collectives.filter((c) => c.emoji).map((c) => c.emoji)
 		},
@@ -176,6 +185,12 @@ export const useCollectivesStore = defineStore('collectives', {
 		isFavoritePage: (state) => (id, pageId) => {
 			return state.collectives.find((c) => c.id === id).userFavoritePages.includes(pageId)
 		},
+
+		publishCollective(state) {
+			return state.publishCollectiveId
+				? state.collectives.find((c) => c.id === state.publishCollectiveId)
+				: null
+		},
 	},
 
 	actions: {
@@ -193,6 +208,10 @@ export const useCollectivesStore = defineStore('collectives', {
 
 		setLastVisitedCollectiveId(id) {
 			this.lastVisitedCollectiveId = id
+		},
+
+		setPublishCollectiveId(id) {
+			this.publishCollectiveId = id
 		},
 
 		/**
@@ -349,6 +368,16 @@ export const useCollectivesStore = defineStore('collectives', {
 		 */
 		async updateCollectiveSharePermissions({ id, level }) {
 			const response = await api.updateCollectiveSharePermissions(id, level)
+			this._addOrUpdateCollectiveState(response.data.ocs.data.collective)
+		},
+
+		/**
+		 * @param {object} data the data object
+		 * @param {number} data.id ID of the collective to be updated
+		 * @param {number} data.level new minimum level for publishing websites
+		 */
+		async updateCollectivePublishPermissions({ id, level }) {
+			const response = await api.updateCollectivePublishPermissions(id, level)
 			this._addOrUpdateCollectiveState(response.data.ocs.data.collective)
 		},
 

@@ -15,8 +15,10 @@ export interface Collective {
 	level: number
 	editPermissionLevel: number
 	sharePermissionLevel: number
+	publishPermissionLevel: number
 	canEdit: boolean
 	canShare: boolean
+	canPublish: boolean
 	shareToken: string | null
 	isPageShare: boolean
 	sharePageId: number | null
