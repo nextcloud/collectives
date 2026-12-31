@@ -109,7 +109,11 @@ class PageContentProvider implements IProvider {
 			$description = $this->l10n->t('In collective %1$s', [CollectiveHelper::getCollectiveNameWithEmoji($collective)])
 				. $descriptionSuffix;
 
-			$content = $page->getContent();
+			try {
+				$content = $page->getContent();
+			} catch (Exception) {
+				continue;
+			}
 			$normalizedContent = WordTokenizer::normalize($content);
 			$pos = $this->findSnippetPosition($normalizedContent, $query->getTerm());
 

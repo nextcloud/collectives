@@ -41,6 +41,8 @@ class PageService {
 
 	private ?IQueue $pushQueue = null;
 	private ?Collective $collective = null;
+	/** @var array{Collective, string, Folder}|null The collective, user ID and folder of the last lookup */
+	private ?array $collectiveFolder = null;
 	private ?PageTrashBackend $trashBackend = null;
 	private ?array $allPageInfos = null;
 
@@ -103,13 +105,18 @@ class PageService {
 	 * @throws NotPermittedException
 	 */
 	public function getCollectiveFolder(int $collectiveId, string $userId): Folder {
-		$collectiveName = $this->getCollective($collectiveId, $userId)->getName();
-		$folder = $this->userFolderHelper->get($userId)->get($collectiveName);
+		$collective = $this->getCollective($collectiveId, $userId);
+		if ($this->collectiveFolder !== null && $this->collectiveFolder[0] === $collective && $this->collectiveFolder[1] === $userId) {
+			return $this->collectiveFolder[2];
+		}
+
+		$folder = $this->userFolderHelper->get($userId)->get($collective->getName());
 
 		if (!($folder instanceof Folder)) {
 			throw new FilesNotFoundException('Folder not found for collective ' . $collectiveId);
 		}
 
+		$this->collectiveFolder = [$collective, $userId, $folder];
 		return $folder;
 	}
 
@@ -135,11 +142,12 @@ class PageService {
 		}
 
 		$file = $this->nodeHelper->getFileById($collectiveFolder, $fileId);
-		if (!($file->getParent() instanceof Folder)) {
+		$parent = $file->getParent();
+		if (!($parent instanceof Folder)) {
 			throw new NotFoundException('Error getting parent folder for file ' . $fileId . ' in collective ' . $collectiveId);
 		}
 
-		return $file->getParent();
+		return $parent;
 	}
 
 	/**
@@ -628,7 +636,7 @@ class PageService {
 			: $this->getCollectiveFolder($collectiveId, $userId);
 		$pageFile = $collectiveFolder->getFirstNodeById($fileId);
 		if ($pageFile instanceof File) {
-			return $this->findByFile($collectiveId, $pageFile, $userId);
+			return $this->getPageByFile($pageFile);
 		}
 		throw new NotFoundException('Failed to get page by file ID ' . $fileId . ' in collective ' . $collectiveId);
 	}
@@ -650,6 +658,12 @@ class PageService {
 	 */
 	public function findByFile(int $collectiveId, File $file, string $userId): PageInfo {
 		try {
+			$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);
+			if (str_starts_with($file->getPath(), $collectiveFolder->getPath() . '/')) {
+				return $this->getPageByFile($file);
+			}
+
+			// The file belongs to a different user folder
 			return $this->find($collectiveId, $file->getId(), $userId);
 		} catch (InvalidPathException|FilesNotFoundException $e) {
 			throw new NotFoundException($e->getMessage(), 0, $e);

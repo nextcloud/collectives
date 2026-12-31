@@ -33,6 +33,7 @@ use OCP\Files\Folder;
 use OCP\Files\Mount\IMountPoint;
 use OCP\Files\NotFoundException as FilesNotFoundException;
 use OCP\IUserManager;
+use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
 use Symfony\Component\String\Slugger\SluggerInterface;
@@ -48,6 +49,9 @@ class PageServiceTest extends TestCase {
 	private PageService $service;
 	private string $userId = 'jane';
 	private int $collectiveId = 1;
+
+	private Folder&MockObject $userFolder;
+	private UserFolderHelper&MockObject $userFolderHelper;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -73,16 +77,16 @@ class PageServiceTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$userFolder = $this->getMockBuilder(Folder::class)
+		$this->userFolder = $this->getMockBuilder(Folder::class)
 			->disableOriginalConstructor()
 			->getMock();
-		$userFolder->method('get')
-			->willReturn($this->collectiveFolder);
-		$userFolderHelper = $this->getMockBuilder(UserFolderHelper::class)
+		$this->userFolder->method('get')
+			->willReturnCallback(fn (): Folder => $this->collectiveFolder);
+		$this->userFolderHelper = $this->getMockBuilder(UserFolderHelper::class)
 			->disableOriginalConstructor()
 			->getMock();
-		$userFolderHelper->method('get')
-			->willReturn($userFolder);
+		$this->userFolderHelper->method('get')
+			->willReturn($this->userFolder);
 
 		$userManager = $this->getMockBuilder(IUserManager::class)
 			->disableOriginalConstructor()
@@ -122,7 +126,7 @@ class PageServiceTest extends TestCase {
 			$this->pageMapper,
 			$this->nodeHelper,
 			$this->collectiveService,
-			$userFolderHelper,
+			$this->userFolderHelper,
 			$userManager,
 			$container,
 			$sessionService,
@@ -158,6 +162,98 @@ class PageServiceTest extends TestCase {
 			->willReturn($file);
 		self::assertEquals($this->collectiveFolder, $this->service->getFolder($this->collectiveId, 0, $this->userId));
 		self::assertEquals($folder, $this->service->getFolder($this->collectiveId, 1, $this->userId));
+	}
+
+	private function mockCollective(int $id): void {
+		$collective = new Collective();
+		$collective->setId($id);
+		$collective->setName('collective');
+		$this->collectiveService->method('getCollective')
+			->willReturn($collective);
+	}
+
+	private function createLandingPage(string $path): File&MockObject {
+		$mountPoint = $this->createMock(IMountPoint::class);
+		$mountPoint->method('getMountPoint')->willReturn('/jane/files/Collectives/collective/');
+		$file = $this->createMock(File::class);
+		$file->method('getId')->willReturn(1);
+		$file->method('getName')->willReturn('Readme.md');
+		$file->method('getPath')->willReturn($path);
+		$file->method('getInternalPath')->willReturn('Readme.md');
+		$file->method('getMTime')->willReturn(1);
+		$file->method('getSize')->willReturn(1);
+		$file->method('getMountPoint')->willReturn($mountPoint);
+		$file->method('getParent')->willReturn($this->collectiveFolder);
+		return $file;
+	}
+
+	public function testCollectiveFolderIsLookedUpOnce(): void {
+		$this->mockCollective($this->collectiveId);
+		$this->userFolderHelper->expects(self::exactly(2))
+			->method('get')
+			->willReturnMap([
+				[$this->userId, $this->userFolder],
+				['bob', $this->userFolder],
+			]);
+
+		self::assertSame($this->collectiveFolder, $this->service->getCollectiveFolder($this->collectiveId, $this->userId));
+		self::assertSame($this->collectiveFolder, $this->service->getCollectiveFolder($this->collectiveId, $this->userId));
+
+		// Not shared between users
+		$this->service->getCollectiveFolder($this->collectiveId, 'bob');
+	}
+
+	public function testCollectiveFolderOfOtherCollective(): void {
+		$this->collectiveService->method('getCollective')
+			->willReturnCallback(static function (int $id): Collective {
+				$collective = new Collective();
+				$collective->setId($id);
+				$collective->setName('collective ' . $id);
+				return $collective;
+			});
+		$this->userFolderHelper->expects(self::exactly(3))
+			->method('get')
+			->willReturn($this->userFolder);
+
+		foreach ([1, 2, 1] as $id) {
+			$this->service->getCollectiveFolder($id, $this->userId);
+		}
+	}
+
+	public function testFindByFileIdLooksUpTheFileOnce(): void {
+		$this->mockCollective($this->collectiveId);
+		$file = $this->createLandingPage('/jane/files/Collectives/collective/Readme.md');
+		$this->collectiveFolder->expects(self::once())
+			->method('getFirstNodeById')
+			->with(1)
+			->willReturn($file);
+		$this->nodeHelper->expects(self::never())
+			->method('getFileById');
+
+		self::assertSame(1, $this->service->findByFileId($this->collectiveId, 1, $this->userId)->getId());
+	}
+
+	public static function findByFileProvider(): array {
+		return [
+			'file in the collective folder' => ['/jane/files/Collectives/collective/Readme.md', false],
+			'folder of another user' => ['/bob/files/Collectives/collective/Readme.md', true],
+			'similar name' => ['/jane/files/Collectives/collective 2/Readme.md', true],
+		];
+	}
+
+	/**
+	 * @dataProvider findByFileProvider
+	 */
+	public function testFindByFile(string $path, bool $expectLookup): void {
+		$this->mockCollective($this->collectiveId);
+		$this->collectiveFolder->method('getPath')
+			->willReturn('/jane/files/Collectives/collective');
+		$this->nodeHelper->expects($expectLookup ? self::once() : self::never())
+			->method('getFileById')
+			->with($this->collectiveFolder, 1)
+			->willReturn($this->createLandingPage('/jane/files/Collectives/collective/Readme.md'));
+
+		self::assertSame(1, $this->service->findByFile($this->collectiveId, $this->createLandingPage($path), $this->userId)->getId());
 	}
 
 	public function testInitSubFolder(): void {
