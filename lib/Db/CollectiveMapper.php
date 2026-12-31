@@ -41,15 +41,15 @@ class CollectiveMapper extends QBMapper {
 	 * @throws NotPermittedException
 	 * @throws MissingDependencyException
 	 */
-	private function findBy(IQueryBuilder $qb, ?string $userId = null, int $level = Member::LEVEL_MEMBER): ?Collective {
+	private function findBy(IQueryBuilder $qb, ?string $userId = null): ?Collective {
 		try {
 			$collective = $this->findEntity($qb);
 			// Return any found collective if $userId is null
 			if ($userId === null) {
 				return $collective;
 			}
-			// Return member collectives with at least level `level`
-			return ($this->circleHelper->hasLevel($collective->getCircleId(), $userId, $level)) ? $collective : null;
+			// Only return collectives the user is a member of
+			return $this->circleHelper->hasLevel($collective->getCircleId(), $userId) ? $collective : null;
 		} catch (DoesNotExistException|MultipleObjectsReturnedException) {
 			return null;
 		} catch (Exception $e) {
@@ -139,11 +139,11 @@ class CollectiveMapper extends QBMapper {
 	}
 
 	/**
+	 * This doesn't check whether a user has access to the collective
+	 *
 	 * @throws NotFoundException
-	 * @throws NotPermittedException
-	 * @throws MissingDependencyException
 	 */
-	public function findTrashByIdAndUser(int $id, string $userId): ?Collective {
+	public function findTrashById(int $id): ?Collective {
 		$qb = $this->db->getQueryBuilder();
 		$andX = [
 			$qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)),
@@ -152,7 +152,7 @@ class CollectiveMapper extends QBMapper {
 		$qb->select('*')
 			->from($this->tableName)
 			->where($qb->expr()->andX(...$andX));
-		return $this->findBy($qb, $userId, Member::LEVEL_ADMIN);
+		return $this->findBy($qb);
 	}
 
 	public function getAll(): array {
