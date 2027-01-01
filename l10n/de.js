@@ -72,7 +72,7 @@ OC.L10N.register(
     "Demote to member" : "Herabstufen auf Mitglied",
     "Remove" : "Entfernen",
     "An error occurred while performing the search" : "Es ist ein Fehler beim Suchen aufgetreten",
-    "Search accounts, groups, teams" : "Suche Konten, Gruppen, Teams…",
+    "Search accounts, groups, teams" : "Suche Konten, Gruppen, Teams …",
     "Add accounts, groups or teams" : "Konten, Gruppen oder Teams hinzufügen",
     "Search for members to add." : "Nach Mitgliedern zum Hinzufügen suchen.",
     "Loading…" : "Lade …",
