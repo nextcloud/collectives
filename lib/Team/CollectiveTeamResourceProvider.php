@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Collectives\Team;
 
 use OCA\Collectives\AppInfo\Application;
+use OCA\Collectives\Db\Collective;
 use OCA\Collectives\Db\CollectiveMapper;
 use OCA\Collectives\Service\CollectiveService;
 use OCA\Collectives\Service\NotFoundException;
@@ -20,10 +21,10 @@ use OCP\Teams\TeamResource;
 
 class CollectiveTeamResourceProvider implements ITeamResourceProvider {
 	public function __construct(
-		private readonly CollectiveMapper $collectiveMapper,
-		private readonly CollectiveService $collectiveService,
-		private readonly IURLGenerator $urlGenerator,
-		private readonly ?string $userId,
+		protected readonly CollectiveMapper $collectiveMapper,
+		protected readonly CollectiveService $collectiveService,
+		protected readonly IURLGenerator $urlGenerator,
+		protected readonly ?string $userId,
 	) {
 
 	}
@@ -40,9 +41,9 @@ class CollectiveTeamResourceProvider implements ITeamResourceProvider {
 	 * @throws NotFoundException
 	 */
 	public function getIconSvg(): string {
-		$icon = file_get_contents(__DIR__ . '/../../img/collectives.svg');
+		$icon = file_get_contents(__DIR__ . '/../../img/collectives-dark.svg');
 		if ($icon === false) {
-			throw new NotFoundException('Failed to read file content of img/collectives.svg');
+			throw new NotFoundException('Failed to read file content of img/collectives-dark.svg');
 		}
 		return $icon;
 	}
@@ -57,17 +58,7 @@ class CollectiveTeamResourceProvider implements ITeamResourceProvider {
 			$collective = null;
 		}
 
-		return $collective
-			? [new TeamResource(
-				$this,
-				(string)$collective->getId(),
-				$collective->getName(),
-				$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . rawurlencode($collective->getName()),
-				'',
-				'',
-				$collective->getEmoji(),
-			)]
-			: [];
+		return $collective ? [$this->toTeamResource($collective)] : [];
 	}
 
 	public function isSharedWithTeam(string $teamId, string $resourceId): bool {
@@ -82,5 +73,17 @@ class CollectiveTeamResourceProvider implements ITeamResourceProvider {
 			return [];
 		}
 		return [$collective->getCircleId()];
+	}
+
+	protected function toTeamResource(Collective $collective): TeamResource {
+		return new TeamResource(
+			$this,
+			(string)$collective->getId(),
+			$collective->getName(),
+			$this->urlGenerator->linkToRouteAbsolute('collectives.start.index') . rawurlencode($collective->getUrlPath()),
+			'',
+			'',
+			$collective->getEmoji(),
+		);
 	}
 }

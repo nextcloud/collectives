@@ -11,9 +11,9 @@ namespace OCA\Collectives\Listeners;
 
 use OCA\Collectives\AppInfo\Application;
 use OCA\Collectives\Fs\UserFolderHelper;
+use OCA\Collectives\Service\GuestHelper;
 use OCA\Collectives\Service\NotFoundException;
 use OCA\Collectives\Service\NotPermittedException;
-use OCA\Guests\GuestManager;
 use OCA\Text\Event\LoadEditor;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Services\IInitialState;
@@ -22,7 +22,6 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\EventDispatcher\IEventListener;
 use OCP\Files\Template\ITemplateManager;
 use OCP\IUserSession;
-use OCP\Server;
 use OCP\Util;
 
 /** @template-implements IEventListener<Event|BeforeTemplateRenderedEvent> */
@@ -56,9 +55,7 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			}
 			$userFolder = $this->userFolderHelper->getUserFolderSetting($userId);
 
-			if (class_exists(GuestManager::class)) {
-				$isGuest = Server::get(GuestManager::class)->isGuest($userId);
-			}
+			$isGuest = GuestHelper::isGuest($userId);
 		}
 
 		Util::addInitScript('collectives', 'collectives-init');
