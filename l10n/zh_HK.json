@@ -281,7 +281,7 @@
     "Can edit" : "可編輯",
     "Cannot copy, please copy the link manually" : "無法複製，請手動複製連結",
     "Copy public link to clipboard" : "將公共連結複製到剪貼簿",
-    "Copy public link of \"{title}\" to clipboard" : "將 “{title}” 的公共連結複製到剪貼板",
+    "Copy public link of \"{title}\" to clipboard" : "將 “{title}” 的公共連結複製到剪貼簿",
     "Share actions for \"{title}\"" : "「{title}」的分享操作",
     "Share actions" : "分享操作",
     "Password field can't be empty" : "密碼欄位不可為空白",
@@ -389,7 +389,7 @@
     "No pages to link" : "沒有可連結的頁面",
     "Link to page" : "至頁面的連結",
     "Link copied" : "已複製連結",
-    "Could not copy link to the clipboard:" : "無法複製連結至剪貼板：",
+    "Could not copy link to the clipboard:" : "無法複製連結至剪貼簿：",
     "New page" : "新頁面",
     "Could not create the page" : "無法創建頁面",
     "Could not save emoji for page" : "無法為頁面保存表情符號",
@@ -470,7 +470,7 @@
     "_%n byte_::_%n bytes_" : ["%n 位元組"],
     "Pages that link to this one" : "連結到此頁面的頁面",
     "Old versions of this page" : "此頁面的舊版本",
-    "Link copied to the clipboard." : "已複製連結至剪貼板",
+    "Link copied to the clipboard." : "已複製連結至剪貼簿",
     "New Page" : "新頁面",
     "The following dependency apps are missing: " : "缺少以下依賴應用程式："
 },"pluralForm" :"nplurals=1; plural=0;"
